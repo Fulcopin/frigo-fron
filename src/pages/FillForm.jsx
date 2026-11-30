@@ -6416,7 +6416,14 @@ useEffect(() => {
     
     // Lógica para validación numérica (porcentajes, enteros)
     const labelLower = fieldLabel.toLowerCase();
-    const isPercentage = field.type === 'percentage' || labelLower.includes('%') || labelLower.includes('por ciento') || labelLower.includes('glaseo');
+    // ⚠️ NO se adivina por la palabra "glaseo": "PESO BRUTO CON GLASEO" es un
+    // PESO en libras, y al marcarlo como porcentaje se topaba en 100 (escribías
+    // 5230 y quedaba 100). Un porcentaje es el tipo "percentage" o un nombre
+    // que realmente diga % / por ciento / porcentaje.
+    const isPercentage = field.type === 'percentage'
+      || labelLower.includes('%')
+      || labelLower.includes('por ciento')
+      || labelLower.includes('porcentaje');
     // ⚠️ NO adivinar por el nombre de la columna si un campo admite decimales.
     // Antes existía un "shouldBeInteger" que, si el título contenía "cantidad", "cajas",
     // "unidades", "piezas" o "número", redondeaba el valor al salir del campo: escribías
