@@ -699,6 +699,11 @@ function CreateTemplate() {
               Los que ve el operario arriba de cada tabla al llenar el formulario.
               Aplica a todas las tablas de esta plantilla.
             </div>
+            <div style={{ fontSize: '12px', color: '#1d4ed8', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '8px 10px', marginBottom: '12px', lineHeight: 1.55 }}>
+              📥 <strong>Importar columna</strong> y 🚫 <strong>Ocultar columna</strong> son ayudas de
+              <strong> las columnas</strong> y se configuran más arriba, en
+              «🎛️ Ayudas en el encabezado de las columnas».
+            </div>
 
             {[
               { campo: 'barraAgregarVarias',  etiqueta: '++ Agregar Varias',  detalle: 'Agrega varias filas de una vez.' },
