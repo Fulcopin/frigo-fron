@@ -2419,6 +2419,33 @@ function CreateTemplate() {
                           {tableFieldTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                         </select>
                       </div>
+                      <div className="form-group">
+                        <label>∑ Total de la columna</label>
+                        <select
+                          value={column.totalOp || (column.includeInSum === false ? 'ninguno' : 'suma')}
+                          onChange={(e) => {
+                            const op = e.target.value;
+                            updateColumnInTable(elementIndex, colIndex, 'totalOp', op);
+                            // Se mantiene includeInSum en sincronía: el resto del
+                            // sistema (PDF, reportes, exportaciones) sigue leyendo
+                            // ese campo para saber si la columna lleva total.
+                            updateColumnInTable(elementIndex, colIndex, 'includeInSum', op !== 'ninguno');
+                          }}
+                        >
+                          <option value="suma">Σ Suma</option>
+                          <option value="promedio">⌀ Promedio</option>
+                          <option value="maximo">↑ Máximo</option>
+                          <option value="minimo">↓ Mínimo</option>
+                          <option value="conteo"># Conteo (cuántos)</option>
+                          <option value="porcentaje">% Porcentaje del total</option>
+                          <option value="ninguno">— Sin total</option>
+                        </select>
+                        <small style={{ fontSize: '11px', color: '#6b7280', display: 'block', marginTop: '3px' }}>
+                          Qué se muestra en la FILA DE TOTALES de la tabla. Para una columna de
+                          porcentaje, «% Porcentaje del total» muestra la suma de los % (debería dar 100 %).
+                        </small>
+                      </div>
+
                       {/* 🏷️ QUÉ REPRESENTA ESTA COLUMNA
                           Marca explícita para los reportes. Sin ella el sistema
                           adivina por el nombre, y cada vez que alguien inventa

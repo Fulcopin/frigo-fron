@@ -13137,8 +13137,13 @@ useEffect(() => {
             return <td key={`total-${colIndex}`} style={{ padding: '8px 4px', textAlign: 'center', color: '#6b7280', fontSize: '0.8em' }}>—</td>;
           }
 
-          // Sumar todos los valores de esta columna
-          let columnTotal = 0;
+          // ∑ TOTAL DE LA COLUMNA — según lo configurado en la plantilla:
+          // suma, promedio, máximo, mínimo, conteo o % del total.
+          const totalOp = col.totalOp || (col.includeInSum === false ? 'ninguno' : 'suma');
+          if (totalOp === 'ninguno') {
+            return <td key={`total-${colIndex}`} style={{ padding: '8px 4px', textAlign: 'center', color: '#6b7280', fontSize: '0.8em' }}>—</td>;
+          }
+          const valores = [];
           let hasValues = false;
 
           // Para columnas TOTAL en formularios 15 Tinas, recalcular desde los PESO de cada fila
@@ -13157,7 +13162,7 @@ useEffect(() => {
                   if (!isNaN(val)) sumaFila += val;
                 }
               });
-              columnTotal += sumaFila;
+              valores.push(sumaFila);
               if (sumaFila > 0) hasValues = true;
             });
           } else if (col.type === 'calculated' && col.formula) {
@@ -13165,7 +13170,7 @@ useEffect(() => {
             rows.forEach((row, ri) => {
               const val = parseFloat(calcularFormulaDinamica(col.formula, row, rows, ri));
               if (!isNaN(val)) {
-                columnTotal += val;
+                valores.push(val);
                 hasValues = true;
               }
             });
@@ -13179,7 +13184,7 @@ useEffect(() => {
               }
               const val = parseFloat(rawVal);
               if (!isNaN(val)) {
-                columnTotal += val;
+                valores.push(val);
                 hasValues = true;
               }
             });
@@ -13194,7 +13199,20 @@ useEffect(() => {
               color: hasValues ? '#4338ca' : '#9ca3af',
               backgroundColor: hasValues ? '#e0e7ff' : 'transparent'
             }}>
-              {hasValues ? columnTotal.toFixed(2) : '—'}
+              {(() => {
+                if (!hasValues || valores.length === 0) return '—';
+                const nums = valores.filter(v => Number.isFinite(v));
+                if (nums.length === 0) return '—';
+                const sumaTot = nums.reduce((a, b) => a + b, 0);
+                switch (totalOp) {
+                  case 'promedio':  return (sumaTot / nums.length).toFixed(2);
+                  case 'maximo':    return Math.max(...nums).toFixed(2);
+                  case 'minimo':    return Math.min(...nums).toFixed(2);
+                  case 'conteo':    return String(nums.length);
+                  case 'porcentaje': return `${sumaTot.toFixed(2)} %`;
+                  default:          return sumaTot.toFixed(2);
+                }
+              })()}
             </td>
           );
         })}

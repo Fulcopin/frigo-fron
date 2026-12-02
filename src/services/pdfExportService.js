@@ -1620,11 +1620,15 @@ const rows = tableData.map((row, rowIndex) => {
           let hasTotals = false;
           if (showColumnTotals) {
             totalsRow = columns.map((col, colIndex) => {
+              // ∑ Operación configurada para esta columna (suma, promedio,
+              // máximo, mínimo, conteo o % del total). Sin configurar, se
+              // mantiene el criterio de siempre.
+              const totalOp = col.totalOp || (col.includeInSum === false ? 'ninguno' : null);
+              if (totalOp === 'ninguno') return '—';
+
               // Respetar explícitamente includeInSum = true (sobreescribe reglas por defecto)
-              if (col.includeInSum === true) {
-                // Proceder a sumar sin restricciones heurísticas
-              } else if (col.includeInSum === false) {
-                return '—';
+              if (col.includeInSum === true || totalOp) {
+                // Proceder a calcular con lo configurado
               } else {
                 // 🚫 Heurísticas para columnas no definidas explícitamente
                 const colHeaderUp = (col.header || '').toUpperCase();
@@ -1646,17 +1650,21 @@ const rows = tableData.map((row, rowIndex) => {
                 if (!isNumericCol) return '—';
               }
 
-              let columnTotal = 0;
-              let hasValues = false;
-              const dataRows = sanitizedRows;
-              dataRows.forEach(row => {
+              const nums = [];
+              sanitizedRows.forEach(row => {
                 const val = parseFloat(row[colIndex]);
-                if (!isNaN(val)) {
-                  columnTotal += val;
-                  hasValues = true;
-                }
+                if (!isNaN(val)) nums.push(val);
               });
-              return hasValues ? columnTotal.toFixed(2) : '—';
+              if (nums.length === 0) return '—';
+              const sumaTot = nums.reduce((a, b) => a + b, 0);
+              switch (totalOp) {
+                case 'promedio':   return (sumaTot / nums.length).toFixed(2);
+                case 'maximo':     return Math.max(...nums).toFixed(2);
+                case 'minimo':     return Math.min(...nums).toFixed(2);
+                case 'conteo':     return String(nums.length);
+                case 'porcentaje': return `${sumaTot.toFixed(2)} %`;
+                default:           return sumaTot.toFixed(2);
+              }
             });
             // Mostrar el footer SIEMPRE si autoSumColumns es true, incluso si todo es '—'
             hasTotals = true;
