@@ -17,6 +17,50 @@ const MAX_CAMBIO_CHARS = 4000;
 // Lo que aguanta la versión del API que todavía tiene la columna en 1000.
 const LIMITE_API_VIEJO = 1000;
 
+
+// ─── 🎨 UN COLOR POR ÁREA ──────────────────────────────────────────────────
+// En la lista de plantillas todo se veía igual: para saber de qué área era un
+// formulario había que leer "Proceso: …". Cada área tiene su color, y las que
+// no estén en la lista reciben uno estable (mismo proceso = mismo color).
+const COLORES_AREA = {
+  CALIDAD:          { borde: '#0ea5e9', fondo: '#f0f9ff', texto: '#0369a1' },
+  PRODUCCION:       { borde: '#f97316', fondo: '#fff7ed', texto: '#c2410c' },
+  MANTENIMIENTO:    { borde: '#8b5cf6', fondo: '#f5f3ff', texto: '#6d28d9' },
+  SANIDAD:          { borde: '#10b981', fondo: '#ecfdf5', texto: '#047857' },
+  INOCUIDAD:        { borde: '#14b8a6', fondo: '#f0fdfa', texto: '#0f766e' },
+  ALMACENAMIENTO:   { borde: '#eab308', fondo: '#fefce8', texto: '#a16207' },
+  BODEGA:           { borde: '#eab308', fondo: '#fefce8', texto: '#a16207' },
+  LOGISTICA:        { borde: '#3b82f6', fondo: '#eff6ff', texto: '#1d4ed8' },
+  ADMINISTRACION:   { borde: '#64748b', fondo: '#f8fafc', texto: '#334155' },
+  RECURSOS_HUMANOS: { borde: '#ec4899', fondo: '#fdf2f8', texto: '#be185d' },
+  RRHH:             { borde: '#ec4899', fondo: '#fdf2f8', texto: '#be185d' },
+  COMERCIAL:        { borde: '#a855f7', fondo: '#faf5ff', texto: '#7e22ce' },
+  CONTABILIDAD:     { borde: '#22c55e', fondo: '#f0fdf4', texto: '#15803d' },
+};
+
+const PALETA_AREA = [
+  { borde: '#0ea5e9', fondo: '#f0f9ff', texto: '#0369a1' },
+  { borde: '#f97316', fondo: '#fff7ed', texto: '#c2410c' },
+  { borde: '#8b5cf6', fondo: '#f5f3ff', texto: '#6d28d9' },
+  { borde: '#10b981', fondo: '#ecfdf5', texto: '#047857' },
+  { borde: '#eab308', fondo: '#fefce8', texto: '#a16207' },
+  { borde: '#ec4899', fondo: '#fdf2f8', texto: '#be185d' },
+  { borde: '#3b82f6', fondo: '#eff6ff', texto: '#1d4ed8' },
+  { borde: '#14b8a6', fondo: '#f0fdfa', texto: '#0f766e' },
+];
+
+const colorDeProceso = (proceso) => {
+  const clave = String(proceso ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().trim().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  if (!clave) return { borde: '#cbd5e1', fondo: '#f8fafc', texto: '#475569' };
+  if (COLORES_AREA[clave]) return COLORES_AREA[clave];
+  // Estable: el mismo proceso siempre cae en el mismo color.
+  let h = 0;
+  for (let i = 0; i < clave.length; i++) h = (h * 31 + clave.charCodeAt(i)) % 9973;
+  return PALETA_AREA[h % PALETA_AREA.length];
+};
+
 function ManageTemplates() {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -525,10 +569,24 @@ function ManageTemplates() {
         </div>
       ) : (
         <div className="templates-list">
-          {filteredTemplates.map((template) => (
-            <div key={template.templateID} className={`template-card-manage ${template.isObsolete ? 'template-obsolete' : ''}`}>
+          {filteredTemplates.map((template) => {
+            // 🎨 Un color por ÁREA: se ve de un golpe a qué proceso pertenece
+            // cada formulario, sin leer el nombre.
+            const colorArea = colorDeProceso(template.proceso);
+            return (
+            <div
+              key={template.templateID}
+              className={`template-card-manage ${template.isObsolete ? 'template-obsolete' : ''}`}
+              style={{
+                borderLeft: `6px solid ${template.isObsolete ? '#9ca3af' : colorArea.borde}`,
+                ...(template.isObsolete ? {} : { background: colorArea.fondo }),
+              }}
+            >
               <div className="template-card-info">
-                <span className="template-code">{template.codigo}</span>
+                <span
+                  className="template-code"
+                  style={template.isObsolete ? undefined : { background: colorArea.borde, color: '#fff' }}
+                >{template.codigo}</span>
                 {template.isObsolete && (
                   <span style={{
                     display: 'inline-block', marginLeft: '8px', padding: '2px 10px',
@@ -538,7 +596,19 @@ function ManageTemplates() {
                 )}
                 <h3 style={template.isObsolete ? { color: '#6b7280', textDecoration: 'line-through' } : undefined}>{template.nombre}</h3>
                 <span className="template-version">Versión: {template.version}</span>
-                {template.proceso && <span className="template-proceso">📁 {template.proceso}</span>}
+                {template.proceso && (
+                  <span
+                    className="template-proceso"
+                    style={template.isObsolete ? undefined : {
+                      background: '#fff',
+                      color: colorArea.texto,
+                      border: `1px solid ${colorArea.borde}`,
+                      borderRadius: '10px',
+                      padding: '2px 9px',
+                      fontWeight: 700,
+                    }}
+                  >📁 {template.proceso}</span>
+                )}
               </div>
               <div className="template-card-actions">
                 {/*  Historial manual */}
@@ -608,7 +678,8 @@ function ManageTemplates() {
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

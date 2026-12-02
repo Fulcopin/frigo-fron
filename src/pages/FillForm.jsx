@@ -244,6 +244,36 @@ const guardarConfigHorarios = (cfg) => {
   try { localStorage.setItem(CONFIG_HORARIOS_KEY, JSON.stringify(cfg)); } catch { /* sin storage */ }
 };
 
+
+// 🎨 Color por ÁREA (mismo criterio que Administrar Plantillas): cada proceso
+// tiene su color y los que no estén listados reciben uno estable.
+const COLORES_AREA = {
+  CALIDAD:          { borde: '#0ea5e9' },
+  PRODUCCION:       { borde: '#f97316' },
+  MANTENIMIENTO:    { borde: '#8b5cf6' },
+  SANIDAD:          { borde: '#10b981' },
+  INOCUIDAD:        { borde: '#14b8a6' },
+  ALMACENAMIENTO:   { borde: '#eab308' },
+  BODEGA:           { borde: '#eab308' },
+  LOGISTICA:        { borde: '#3b82f6' },
+  ADMINISTRACION:   { borde: '#64748b' },
+  RECURSOS_HUMANOS: { borde: '#ec4899' },
+  RRHH:             { borde: '#ec4899' },
+  COMERCIAL:        { borde: '#a855f7' },
+  CONTABILIDAD:     { borde: '#22c55e' },
+};
+const PALETA_AREA = ['#0ea5e9','#f97316','#8b5cf6','#10b981','#eab308','#ec4899','#3b82f6','#14b8a6'];
+const colorDeProceso = (proceso) => {
+  const clave = String(proceso ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().trim().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  if (!clave) return { borde: '#cbd5e1' };
+  if (COLORES_AREA[clave]) return COLORES_AREA[clave];
+  let h = 0;
+  for (let i = 0; i < clave.length; i++) h = (h * 31 + clave.charCodeAt(i)) % 9973;
+  return { borde: PALETA_AREA[h % PALETA_AREA.length] };
+};
+
 function FillForm() {
   // Hooks de navegación
   const { id } = useParams(); 
@@ -8183,6 +8213,8 @@ useEffect(() => {
                                 style={{
                                     position: 'relative',
                                     border: template.isDraft ? '3px solid #f59e0b' : undefined,
+                                    // 🎨 Un color por ÁREA, para reconocerla de un golpe.
+                                    borderLeft: `6px solid ${colorDeProceso(template.proceso).borde}`,
                                     background: template.isDraft ? 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)' : undefined
                                 }}
                             >
@@ -8215,7 +8247,17 @@ useEffect(() => {
                                         }}>📝</span>
                                     )}
                                 </h3>
-                                {template.proceso && <p className="template-meta">📂 Proceso: {template.proceso}</p>}
+                                {template.proceso && (() => {
+                                    const cArea = colorDeProceso(template.proceso);
+                                    return (
+                                        <p className="template-meta" style={{ margin: '2px 0 4px' }}>
+                                            <span style={{
+                                                display: 'inline-block', background: cArea.borde, color: '#fff',
+                                                borderRadius: '10px', padding: '2px 9px', fontWeight: 700, fontSize: '0.78rem',
+                                            }}>📂 {template.proceso}</span>
+                                        </p>
+                                    );
+                                })()}
                                 {template.frecuencia && <p className="template-meta">📅 Frecuencia: {template.frecuencia}</p>}
                                 
                                 {/* 🆕 BOTON DE ELIMINAR BORRADOR */}
