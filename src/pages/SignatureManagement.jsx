@@ -76,6 +76,9 @@ export default function SignatureManagement() {
   const [timingMotivo, setTimingMotivo] = useState('');
   const [timingHorasMin, setTimingHorasMin] = useState('');
   const [timingHorasMax, setTimingHorasMax] = useState('');
+  const [timingDesde, setTimingDesde] = useState('');
+  const [timingHasta, setTimingHasta] = useState('');
+  const [timingFormNum, setTimingFormNum] = useState('');
 
   // Estados para agrupamiento por acordeón y paginación en firmas
   const [expandedSigGroups, setExpandedSigGroups] = useState({});
@@ -852,6 +855,16 @@ export default function SignatureManagement() {
           String(d.signedBy || '').toLowerCase().includes(busq);
         if (!coincide) return false;
       }
+      // 📅 Fechas del registro (la del formulario, no la de la firma).
+      const fechaItem = String(d.createdDate || '').slice(0, 10);
+      if (timingDesde && fechaItem && fechaItem < timingDesde) return false;
+      if (timingHasta && fechaItem && fechaItem > timingHasta) return false;
+      // 🔢 N° de formulario exacto (acepta "#4536" o "4536").
+      if (timingFormNum) {
+        const num = timingFormNum.replace(/\D/g, '');
+        if (!num) { /* solo símbolos: no filtra */ }
+        else if (!String(d.filledFormId ?? '').includes(num)) return false;
+      }
       if (timingArea && String(d.area || '') !== timingArea) return false;
       if (timingTemplate && String(d.formCode || '') !== timingTemplate) return false;
       if (timingMotivo) {
@@ -1430,6 +1443,56 @@ export default function SignatureManagement() {
               {timingMotivos.map(m => <option key={m} value={m}>{m.length > 40 ? `${m.slice(0, 40)}…` : m}</option>)}
             </select>
 
+            {/* 🔢 N° de formulario */}
+            <input
+              type="text"
+              value={timingFormNum}
+              onChange={(e) => setTimingFormNum(e.target.value)}
+              placeholder="# de formulario"
+              title="Filtrar por número de formulario (ej. 4536)"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px', width: '150px' }}
+            />
+
+            {/* 📅 Fechas: del registro */}
+            <span style={{ marginLeft: '12px', fontSize: '0.85rem', color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              Fecha:
+              <input
+                type="date"
+                value={timingDesde}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTimingDesde(v);
+                  // Si el rango pedido es más largo que lo cargado, se recarga
+                  // con los días necesarios para que haya datos.
+                  if (v) {
+                    const dias = Math.ceil((Date.now() - new Date(`${v}T00:00:00`).getTime()) / 86400000) + 1;
+                    if (dias > timingDays && dias <= 3650) {
+                      setTimingDays(dias);
+                      loadTimingReport(dias);
+                    }
+                  }
+                }}
+                style={{ padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem' }}
+              />
+              a
+              <input
+                type="date"
+                value={timingHasta}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTimingHasta(v);
+                  if (v) {
+                    const dias = Math.ceil((Date.now() - new Date(`${v}T00:00:00`).getTime()) / 86400000) + 1;
+                    if (dias > timingDays && dias <= 3650) {
+                      setTimingDays(dias);
+                      loadTimingReport(dias);
+                    }
+                  }
+                }}
+                style={{ padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem' }}
+              />
+            </span>
+
             {/* ⏱️ Demora exacta */}
             <span style={{ marginLeft: '12px', fontSize: '0.85rem', color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               Demora (h):
@@ -1458,6 +1521,9 @@ export default function SignatureManagement() {
                 setTimingMotivo('');
                 setTimingHorasMin('');
                 setTimingHorasMax('');
+                setTimingDesde('');
+                setTimingHasta('');
+                setTimingFormNum('');
               }}
               title="Quitar todos los filtros del reporte"
               style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
