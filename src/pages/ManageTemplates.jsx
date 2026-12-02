@@ -541,8 +541,27 @@ function ManageTemplates() {
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* ⚙️ Configuración GLOBAL (toda la planta): horarios de turno */}
           <ConfigHorarios />
-          <Link to="/create-template" className="btn-primary">
-            + Crear Nueva Plantilla
+          {/* Botón principal BIEN visible: antes heredaba el color de los
+              enlaces y quedaba casi del mismo azul que el fondo. */}
+          <Link
+            to="/create-template"
+            className="btn-primary"
+            style={{
+              background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+              color: '#ffffff',
+              fontWeight: 800,
+              fontSize: '0.95rem',
+              textDecoration: 'none',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '11px 20px',
+              boxShadow: '0 3px 12px rgba(22,163,74,.35)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            ➕ Crear Nueva Plantilla
           </Link>
         </div>
       </div>

@@ -23,7 +23,6 @@ import MySignature from "./pages/MySignature";
 import AlertManagement from "./pages/AlertManagement";
 import ConsumptionDashboard from "./pages/ConsumptionDashboard";
 import Indicadores from "./pages/Indicadores";
-import Tickets from "./pages/Tickets";
 import SessionHistory from "./pages/SessionHistory";
 import MyDrafts from "./pages/MyDrafts";
 import DocumentRegistry from "./pages/DocumentRegistry";
@@ -86,8 +85,7 @@ function Navigation() {
     { to: "/actividades", icon: "🏭", label: "Actividades de proceso", show: isAdminOrSupervisor },
     { to: "/recorrido-productivo", icon: "🧭", label: "Recorrido productivo", show: true },
     { to: "/fill-form", icon: "📝", label: "Llenar Formulario", show: true },
-    { to: "/tickets", icon: "🎫", label: "Tickets", show: true },
-    { to: "/my-drafts", icon: "📋", label: "Mis Borradores", show: true },
+      { to: "/my-drafts", icon: "📋", label: "Mis Borradores", show: true },
     { to: "/view-forms", icon: "👁️", label: "Ver Formularios", show: true },
     { divider: true, label: "Plantillas", show: isAdminOrSupervisor },
     { to: "/create-template", icon: "➕", label: "Crear Plantilla", show: isAdminOrSupervisor },
@@ -237,8 +235,7 @@ function getPageName(pathname) {
     '/audit-signatures': 'Auditoría de Fechas de Firma',
       '/my-signature': 'Mi Firma Personal',
     '/alerts': 'Gestión de Alertas',
-    '/tickets': 'Tickets / Mesa de Ayuda',
-    
+      
     '/dashboard-erp': 'Dashboard ERP',
     '/resumen-lotes': 'Resumen de Lotes',
     '/consumption-dashboard': 'Dashboard de Consumos',
@@ -355,14 +352,8 @@ function App() {
                 </ProtectedRoute>
               } />
 
-              {/* Tickets / Mesa de Ayuda - Acceso para todos los roles */}
-              <Route path="/tickets" element={
-                <ProtectedRoute>
-                  <ErrorBoundary>
-                    <Tickets />
-                  </ErrorBoundary>
-                </ProtectedRoute>
-              } />
+              {/* 🗑️ Tickets: módulo eliminado. Redirige al inicio para no romper enlaces viejos. */}
+              <Route path="/tickets" element={<Navigate to="/" replace />} />
 
               {/* Mis Borradores - Acceso para todos los roles */}
               <Route path="/my-drafts" element={
