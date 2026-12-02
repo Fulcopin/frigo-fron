@@ -70,6 +70,12 @@ export default function SignatureManagement() {
   // área, quién firmó o motivo del rechazo) y por demora.
   const [timingSearch, setTimingSearch] = useState('');
   const [timingDelay, setTimingDelay] = useState('todos'); // todos | ok | atrasado | muy | sin
+  // Filtros extra del reporte: área, plantilla, motivo de rechazo y demora exacta.
+  const [timingArea, setTimingArea] = useState('');
+  const [timingTemplate, setTimingTemplate] = useState('');
+  const [timingMotivo, setTimingMotivo] = useState('');
+  const [timingHorasMin, setTimingHorasMin] = useState('');
+  const [timingHorasMax, setTimingHorasMax] = useState('');
 
   // Estados para agrupamiento por acordeón y paginación en firmas
   const [expandedSigGroups, setExpandedSigGroups] = useState({});
@@ -821,6 +827,15 @@ export default function SignatureManagement() {
     return null;
   };
 
+  // Opciones de los desplegables del reporte (salen del propio reporte).
+  const timingAreas = [...new Set((timingReport?.details || []).map(d => d.area).filter(Boolean))].sort();
+  const timingTemplates = [...new Set((timingReport?.details || [])
+    .filter(d => d.formCode && d.formCode !== 'N/A')
+    .map(d => d.formCode))].sort();
+  const timingMotivos = [...new Set((timingReport?.details || [])
+    .map(d => String(d.rejectionReason || '').trim())
+    .filter(Boolean))].sort();
+
   // 🔎 Detalle del reporte de tiempos YA filtrado: se usa para el contador, las
   // filas y el "sin datos", así los tres muestran lo mismo.
   const detallesTiming = (() => {
@@ -836,6 +851,21 @@ export default function SignatureManagement() {
           String(d.rejectionReason || '').toLowerCase().includes(busq) ||
           String(d.signedBy || '').toLowerCase().includes(busq);
         if (!coincide) return false;
+      }
+      if (timingArea && String(d.area || '') !== timingArea) return false;
+      if (timingTemplate && String(d.formCode || '') !== timingTemplate) return false;
+      if (timingMotivo) {
+        const motivo = String(d.rejectionReason || '').trim();
+        if (!motivo || motivo !== timingMotivo) return false;
+      }
+      const hMin = timingHorasMin === '' ? null : Number(timingHorasMin);
+      const hMax = timingHorasMax === '' ? null : Number(timingHorasMax);
+      if (hMin !== null || hMax !== null) {
+        const h = d.hoursToSign;
+        if (h == null) return false;
+        const abs = Math.abs(h);
+        if (hMin !== null && abs < hMin) return false;
+        if (hMax !== null && abs > hMax) return false;
       }
       if (timingDelay !== 'todos') {
         const h = d.hoursToSign;
@@ -1367,6 +1397,71 @@ export default function SignatureManagement() {
               placeholder="Buscar #form, código, área, motivo…"
               style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px', minWidth: '230px' }}
             />
+
+            {/* 🗂️ Área y plantilla */}
+            <select
+              value={timingArea}
+              onChange={(e) => setTimingArea(e.target.value)}
+              title="Filtrar por área"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px' }}
+            >
+              <option value="">Todas las áreas</option>
+              {timingAreas.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+
+            <select
+              value={timingTemplate}
+              onChange={(e) => setTimingTemplate(e.target.value)}
+              title="Filtrar por formulario"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px' }}
+            >
+              <option value="">Todos los formularios</option>
+              {timingTemplates.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+
+            {/* ❌ Motivo del rechazo */}
+            <select
+              value={timingMotivo}
+              onChange={(e) => setTimingMotivo(e.target.value)}
+              title="Filtrar por motivo de rechazo"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px' }}
+            >
+              <option value="">Cualquier motivo</option>
+              {timingMotivos.map(m => <option key={m} value={m}>{m.length > 40 ? `${m.slice(0, 40)}…` : m}</option>)}
+            </select>
+
+            {/* ⏱️ Demora exacta */}
+            <span style={{ marginLeft: '12px', fontSize: '0.85rem', color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              Demora (h):
+              <input
+                type="number" min="0" step="1" value={timingHorasMin}
+                onChange={(e) => setTimingHorasMin(e.target.value)}
+                placeholder="mín"
+                style={{ width: '72px', padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem' }}
+              />
+              a
+              <input
+                type="number" min="0" step="1" value={timingHorasMax}
+                onChange={(e) => setTimingHorasMax(e.target.value)}
+                placeholder="máx"
+                style={{ width: '72px', padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem' }}
+              />
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTimingSearch('');
+                setTimingDelay('todos');
+                setTimingArea('');
+                setTimingTemplate('');
+                setTimingMotivo('');
+                setTimingHorasMin('');
+                setTimingHorasMax('');
+              }}
+              title="Quitar todos los filtros del reporte"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
+            >✕ Limpiar</button>
 
             <button
               onClick={() => loadTimingReport()}
