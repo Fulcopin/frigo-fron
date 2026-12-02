@@ -2946,6 +2946,10 @@ function CreateTemplate() {
                             <p style={{ margin: '0 0 6px 0' }}>📊 <strong>Otra fila:</strong> <code>[Columna[Nº fila]]</code>. Ej: <code>[Precio[1]] * [Cantidad[2]]</code></p>
                             <p style={{ margin: '0 0 6px 0' }}>🔢 <strong>Agregaciones Globales:</strong> Suma: <code>[Columna[*]]</code> | Máximo: <code>[Columna[max]]</code> | Mínimo: <code>[Columna[min]]</code></p>
                             <p style={{ margin: '0 0 6px 0' }}>📁 <strong>Paréntesis:</strong> <code>([Precio] * 2.5) - [Descuento]</code></p>
+                            <p style={{ margin: '0 0 6px 0' }}>🐟 <strong>Conteo:</strong> <code>[Columna[count]]</code> cuenta cuántos valores hay</p>
+                            <p style={{ margin: '0 0 6px 0' }}>📊 <strong>Porcentaje del total:</strong> <code>( [Columna] / [Columna[*]] ) * 100</code></p>
+                            <p style={{ margin: '0 0 6px 0' }}>⚖️ <strong>Promedio ponderado / porcentaje ponderado:</strong> <code>PONDERADO(Columna; Peso)</code> — pesa cada fila según otra columna. Con un tercer valor <code>100</code> lo muestra en % si el dato es una fracción.</p>
+                            <p style={{ margin: '0 0 0 0' }}>🧮 <strong>Promedio simple:</strong> <code>[Columna[*]] / [Columna[count]]</code></p>
                           </div>
                           <div style={{ 
                               marginTop: '12px',

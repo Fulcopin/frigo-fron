@@ -75,6 +75,37 @@ export const evaluarFormula = (formula, rowData, allRows = null, currentRowIndex
 
 
   try {
+    // ── 📊 PORCENTAJE / PROMEDIO PONDERADO ────────────────────────────────
+    // PONDERADO(valor; peso)  →  Σ(valor × peso) / Σ(peso)
+    // Es el "promedio ponderado": el % (o la cantidad) de cada fila pesa según
+    // otra columna (libras, cajas…), no en partes iguales. Si el valor es la
+    // fracción (0,07), agregá un tercer parámetro 100 para mostrarlo en %.
+    const mPond = formula.match(/^\s*ponderado\s*\(\s*([^;,\)]+)\s*[;,]\s*([^;,\)]+)\s*(?:[;,]\s*([^\);]+)\s*)?\)\s*$/i);
+    if (mPond) {
+      const porCien = /^(100|%|porcentaje|pct)$/i.test(String(mPond[3] || '').trim());
+      const buscarEn = (nombre, fila) => {
+        const clave = Object.keys(fila || {}).find(k => normalizeKey(k) === normalizeKey(nombre));
+        if (!clave) return null;
+        const v = Number.parseFloat(String(fila[clave] ?? '').replace(',', '.'));
+        return Number.isNaN(v) ? null : v;
+      };
+      const filas = Array.isArray(allRows) && allRows.length > 0 ? allRows : [rowData];
+      let sumaVP = 0;
+      let sumaP = 0;
+      filas.forEach(r => {
+        if (!r || r._deleted) return;
+        if (String(r['N°']).toUpperCase() === 'TOTAL' || String(r['#']).toUpperCase() === 'TOTAL') return;
+        const v = buscarEn(mPond[1], r);
+        const p = buscarEn(mPond[2], r);
+        if (v === null || p === null) return;
+        sumaVP += v * p;
+        sumaP += p;
+      });
+      if (sumaP === 0) return format ? '0.00' : '0';
+      const res = porCien ? (sumaVP / sumaP) * 100 : (sumaVP / sumaP);
+      return format ? res.toFixed(2) : String(res);
+    }
+
     if (formula.trim().toLowerCase().startsWith('sum(')) {
       const variables = formula.replace(/sum\(/i, '').replace(')', '').split(',').map(v => v.trim());
       const total = variables.reduce((acc, n) => {
