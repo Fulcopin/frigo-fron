@@ -244,6 +244,44 @@ const guardarConfigHorarios = (cfg) => {
   try { localStorage.setItem(CONFIG_HORARIOS_KEY, JSON.stringify(cfg)); } catch { /* sin storage */ }
 };
 
+
+// 🎨 Un color por ÁREA (Bodega, Cámara, Calidad, Producción…). Mismo criterio
+// que Administrar Plantillas: las áreas conocidas tienen su color y las nuevas
+// reciben uno estable por nombre.
+const COLORES_AREA = {
+  CALIDAD:            { borde: '#0ea5e9', suave: '#e0f2fe' },
+  PRODUCCION:         { borde: '#f97316', suave: '#ffedd5' },
+  MANTENIMIENTO:      { borde: '#8b5cf6', suave: '#ede9fe' },
+  SANIDAD:            { borde: '#10b981', suave: '#d1fae5' },
+  INOCUIDAD:          { borde: '#14b8a6', suave: '#ccfbf1' },
+  ALMACENAMIENTO:     { borde: '#eab308', suave: '#fef9c3' },
+  BODEGA:             { borde: '#eab308', suave: '#fef9c3' },
+  CAMARA:             { borde: '#0891b2', suave: '#cffafe' },
+  CAMARAS:            { borde: '#0891b2', suave: '#cffafe' },
+  FRIO:               { borde: '#0891b2', suave: '#cffafe' },
+  LOGISTICA:          { borde: '#3b82f6', suave: '#dbeafe' },
+  ADMINISTRACION:     { borde: '#64748b', suave: '#e2e8f0' },
+  RECURSOS_HUMANOS:   { borde: '#ec4899', suave: '#fce7f3' },
+  RRHH:               { borde: '#ec4899', suave: '#fce7f3' },
+  COMERCIAL:          { borde: '#a855f7', suave: '#f3e8ff' },
+  CONTABILIDAD:       { borde: '#22c55e', suave: '#dcfce7' },
+  COMPRAS:            { borde: '#e11d48', suave: '#ffe4e6' },
+  VENTAS:             { borde: '#a855f7', suave: '#f3e8ff' },
+  MANTENIMIENTO_:     { borde: '#8b5cf6', suave: '#ede9fe' },
+};
+const PALETA_AREA = ['#0ea5e9','#f97316','#8b5cf6','#10b981','#eab308','#ec4899','#3b82f6','#14b8a6','#0891b2','#a855f7'];
+const colorDeProceso = (proceso) => {
+  const clave = String(proceso ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().trim().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  if (!clave) return { borde: '#cbd5e1', suave: '#f8fafc' };
+  if (COLORES_AREA[clave]) return COLORES_AREA[clave];
+  let h = 0;
+  for (let i = 0; i < clave.length; i++) h = (h * 31 + clave.charCodeAt(i)) % 9973;
+  const c = PALETA_AREA[h % PALETA_AREA.length];
+  return { borde: c, suave: '#f8fafc' };
+};
+
 function FillForm() {
   // Hooks de navegación
   const { id } = useParams(); 
@@ -8191,6 +8229,8 @@ useEffect(() => {
                                 style={{
                                     position: 'relative',
                                     border: template.isDraft ? '3px solid #f59e0b' : undefined,
+                                    // 🎨 Franja del color del ÁREA: se reconoce de un golpe.
+                                    borderLeft: `8px solid ${colorDeProceso(template.proceso).borde}`,
                                     background: template.isDraft ? 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)' : undefined
                                 }}
                             >
@@ -8213,7 +8253,10 @@ useEffect(() => {
                                     </div>
                                 )}
                                 
-                                <div className="template-code">{template.codigo}</div>
+                                <div
+                                    className="template-code"
+                                    style={{ background: colorDeProceso(template.proceso).borde, color: '#fff' }}
+                                >{template.codigo}</div>
                                 <h3>
                                     {template.nombre}
                                     {template.isDraft && (
@@ -8223,7 +8266,17 @@ useEffect(() => {
                                         }}>📝</span>
                                     )}
                                 </h3>
-                                {template.proceso && <p className="template-meta">📂 Proceso: {template.proceso}</p>}
+                                {template.proceso && (
+                                    <p className="template-meta" style={{ margin: '2px 0 4px' }}>
+                                        <span style={{
+                                            display: 'inline-block',
+                                            background: colorDeProceso(template.proceso).suave,
+                                            color: '#0f172a',
+                                            border: `1px solid ${colorDeProceso(template.proceso).borde}`,
+                                            borderRadius: '10px', padding: '2px 9px', fontWeight: 700, fontSize: '0.78rem',
+                                        }}>📂 {template.proceso}</span>
+                                    </p>
+                                )}
                                 {template.frecuencia && <p className="template-meta">📅 Frecuencia: {template.frecuencia}</p>}
                                 
                                 {/* 🆕 BOTON DE ELIMINAR BORRADOR */}
