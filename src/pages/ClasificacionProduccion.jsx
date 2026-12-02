@@ -103,6 +103,9 @@ export default function ClasificacionProduccion() {
   const [filas, setFilas] = useState([]);
   const [formularios, setFormularios] = useState([]);
   const [loading, setLoading] = useState(false);
+  // Progreso de la carga inicial: "2 de 9 formularios". Sin esto la pantalla
+  // quedaba en blanco un rato largo y parecía colgada.
+  const [progreso, setProgreso] = useState({ hechos: 0, total: 0 });
   const [error, setError] = useState(null);
   const [ok, setOk] = useState(null);
 
@@ -168,6 +171,8 @@ export default function ClasificacionProduccion() {
         return;
       }
       const rango = { ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) };
+      setProgreso({ hechos: 0, total: forms.length });
+      let hechos = 0;
       const listas = await Promise.all(
         forms.map(async (form) => {
           try {
@@ -180,6 +185,9 @@ export default function ClasificacionProduccion() {
             }));
           } catch {
             return []; // un formulario que falla no tumba a los demás
+          } finally {
+            hechos += 1;
+            setProgreso({ hechos, total: forms.length });
           }
         })
       );
@@ -483,7 +491,15 @@ export default function ClasificacionProduccion() {
 
       {/* ── Tabla única: un producto por fila ── */}
       {loading ? (
-        <div className="clasprod-vacio">Cargando la producción de todos los formularios…</div>
+        <div className="clasprod-vacio">
+          Cargando la producción de los formularios…{' '}
+          {progreso.total > 0 && (
+            <strong>{progreso.hechos} de {progreso.total}</strong>
+          )}
+          <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '6px' }}>
+            Se piden de a varios a la vez; la segunda vez tarda mucho menos.
+          </div>
+        </div>
       ) : filtrados.length === 0 ? (
         <div className="clasprod-vacio">
           {productos.length === 0
