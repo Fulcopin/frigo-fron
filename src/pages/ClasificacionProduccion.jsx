@@ -107,7 +107,15 @@ export default function ClasificacionProduccion() {
   const [ok, setOk] = useState(null);
 
   // Filtros (opcionales: por defecto se ve TODO, de todos los formularios)
-  const [desde, setDesde] = useState('');
+  // 📅 Rango por defecto: últimos 30 días. Sin rango, el servidor recorre TODOS
+  // los formularios de producción de la historia (miles de JSON) y la pantalla
+  // tardaba una eternidad o parecía colgarse.
+  const hace30 = () => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [desde, setDesde] = useState(hace30);
   const [hasta, setHasta] = useState('');
   const [buscar, setBuscar] = useState('');
   const [soloSinClasificar, setSoloSinClasificar] = useState(false);
@@ -248,6 +256,12 @@ export default function ClasificacionProduccion() {
     });
   }, [productos]);
 
+  // 📄 Paginación: la tabla se arma de a 50 filas. Con cientos de productos
+  // cada uno con su <select>, el navegador se trababa al scrollear.
+  const POR_PAGINA = 50;
+  const [pagina, setPagina] = useState(1);
+  useEffect(() => { setPagina(1); }, [buscar, soloSinClasificar, desde, hasta]);
+
   const filtrados = useMemo(() => {
     const q = buscar.trim().toLowerCase();
     return productos.filter((p) => {
@@ -257,6 +271,13 @@ export default function ClasificacionProduccion() {
         || (p.producto || '').toLowerCase().includes(q);
     });
   }, [productos, buscar, soloSinClasificar]);
+
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const visibles = useMemo(
+    () => filtrados.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA),
+    [filtrados, paginaActual]
+  );
 
   // ── Guardar la clasificación de un producto ─────────────────────────────────
   const guardarUno = async (p, valor) => {
@@ -485,7 +506,7 @@ export default function ClasificacionProduccion() {
               </tr>
             </thead>
             <tbody>
-              {filtrados.map((p, i) => {
+              {visibles.map((p, i) => {
                 const valor = edit[p.clave] ?? p.clasificacion ?? '';
                 const sinCambios = valor === (p.clasificacion || '');
                 const abierto = !!detalleAbierto[p.clave];
@@ -675,6 +696,26 @@ export default function ClasificacionProduccion() {
               })}
             </tbody>
           </table>
+
+          {/* 📄 Paginación */}
+          {totalPaginas > 1 && (
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
+              padding: '12px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', flexWrap: 'wrap',
+            }}>
+              <button type="button" onClick={() => setPagina(1)} disabled={paginaActual === 1}
+                style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: paginaActual === 1 ? 'not-allowed' : 'pointer' }}>«</button>
+              <button type="button" onClick={() => setPagina(p => Math.max(1, p - 1))} disabled={paginaActual === 1}
+                style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: paginaActual === 1 ? 'not-allowed' : 'pointer' }}>‹</button>
+              <span style={{ fontSize: '0.9rem', color: '#475569' }}>
+                Página <strong>{paginaActual}</strong> de <strong>{totalPaginas}</strong> · {filtrados.length} productos
+              </span>
+              <button type="button" onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))} disabled={paginaActual === totalPaginas}
+                style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: paginaActual === totalPaginas ? 'not-allowed' : 'pointer' }}>›</button>
+              <button type="button" onClick={() => setPagina(totalPaginas)} disabled={paginaActual === totalPaginas}
+                style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: paginaActual === totalPaginas ? 'not-allowed' : 'pointer' }}>»</button>
+            </div>
+          )}
         </div>
       )}
     </div>

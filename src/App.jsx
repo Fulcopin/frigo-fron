@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom"
+import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate, Navigate } from "react-router-dom"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
 import Login from "./pages/Login"
 import ProtectedRoute from "./components/ProtectedRoute"
@@ -24,7 +24,6 @@ import AlertManagement from "./pages/AlertManagement";
 import ConsumptionDashboard from "./pages/ConsumptionDashboard";
 import Indicadores from "./pages/Indicadores";
 import Tickets from "./pages/Tickets";
-import CatalogoFirmas from "./pages/CatalogoFirmas";
 import SessionHistory from "./pages/SessionHistory";
 import MyDrafts from "./pages/MyDrafts";
 import DocumentRegistry from "./pages/DocumentRegistry";
@@ -98,8 +97,7 @@ function Navigation() {
     { to: "/audit-signatures", icon: "📑", label: "Auditoría de Fechas", show: isAdminOrSupervisor },
     { to: "/signatures?tab=timing", icon: "⏱️", label: "Tiempos y Rechazos", show: false }, // Oculto por solicitud
     { to: "/my-signature", icon: "🖊️", label: "Mi Firma", show: true },
-    { to: "/catalogo-firmas", icon: "📋", label: "Catálogo Firmas", show: isAdminOrSupervisor },
-    { divider: true, label: "Administración", show: isAdminOrSupervisor },
+      { divider: true, label: "Administración", show: isAdminOrSupervisor },
     { to: "/dashboard-erp", icon: "📊", label: "Descargar Datos", show: isAdminOrSupervisor },
     { to: "/resumen-lotes", icon: "📦", label: "Resumen de Lotes", show: isAdminOrSupervisor },
     { to: "/alerts", icon: "🔔", label: "Alertas", show: isAdminOrSupervisor },
@@ -237,8 +235,7 @@ function getPageName(pathname) {
     '/daily-forms': 'Formularios por Fecha',
     '/signatures': 'Gestión de Firmas',
     '/audit-signatures': 'Auditoría de Fechas de Firma',
-    '/catalogo-firmas': 'Catálogo de Firmas',
-    '/my-signature': 'Mi Firma Personal',
+      '/my-signature': 'Mi Firma Personal',
     '/alerts': 'Gestión de Alertas',
     '/tickets': 'Tickets / Mesa de Ayuda',
     
@@ -428,12 +425,9 @@ function App() {
                 </RoleBasedRoute>
               } />
               
-              {/* Catálogo de Firmas - Solo Admin y Supervisor */}
-              <Route path="/catalogo-firmas" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
-                  <CatalogoFirmas />
-                </RoleBasedRoute>
-              } />
+              {/* 🗑️ Catálogo de Firmas: se quitó del menú y del sistema.
+                  Queda el redirect para que un enlace viejo no rompa la pantalla. */}
+              <Route path="/catalogo-firmas" element={<Navigate to="/signatures" replace />} />
               
               {/* Mi Firma Personal - Acceso para todos los roles */}
               <Route path="/my-signature" element={
