@@ -66,6 +66,10 @@ export default function SignatureManagement() {
   const [timingLoading, setTimingLoading] = useState(false);
   const [timingDays, setTimingDays] = useState(30);
   const [timingFilter, setTimingFilter] = useState('all'); // all, signed, pending, rejected
+  // 🔎 Filtros del reporte de tiempos: texto libre (N° de formulario, código,
+  // área, quién firmó o motivo del rechazo) y por demora.
+  const [timingSearch, setTimingSearch] = useState('');
+  const [timingDelay, setTimingDelay] = useState('todos'); // todos | ok | atrasado | muy | sin
 
   // Estados para agrupamiento por acordeón y paginación en firmas
   const [expandedSigGroups, setExpandedSigGroups] = useState({});
@@ -817,14 +821,47 @@ export default function SignatureManagement() {
     return null;
   };
 
+  // 🔎 Detalle del reporte de tiempos YA filtrado: se usa para el contador, las
+  // filas y el "sin datos", así los tres muestran lo mismo.
+  const detallesTiming = (() => {
+    const busq = timingSearch.trim().toLowerCase().replace(/[#\s]/g, '');
+    return (timingReport?.details || []).filter(d => {
+      if (timingFilter !== 'all' && d.status !== timingFilter) return false;
+      if (busq) {
+        const coincide =
+          String(d.filledFormId ?? '').includes(busq) ||
+          String(d.formCode || '').toLowerCase().replace(/[#\s]/g, '').includes(busq) ||
+          String(d.templateName || '').toLowerCase().includes(busq) ||
+          String(d.area || '').toLowerCase().includes(busq) ||
+          String(d.rejectionReason || '').toLowerCase().includes(busq) ||
+          String(d.signedBy || '').toLowerCase().includes(busq);
+        if (!coincide) return false;
+      }
+      if (timingDelay !== 'todos') {
+        const h = d.hoursToSign;
+        if (h == null) return timingDelay === 'sin';
+        const abs = Math.abs(h);
+        if (timingDelay === 'ok' && !(abs < 24)) return false;
+        if (timingDelay === 'atrasado' && !(abs >= 24 && abs < 72)) return false;
+        if (timingDelay === 'muy' && !(abs >= 72)) return false;
+      }
+      return true;
+    });
+  })();
+
   // Filtrado de formularios
   const filteredForms = pendingForms.filter(form => {
     // Sin texto de búsqueda no se descarta nada (un formulario sin nombre ni
     // código quedaba fuera aunque la caja estuviera vacía).
     const busqueda = searchTerm.trim().toLowerCase();
+    // Se busca por nombre, por código de plantilla y por N° de formulario
+    // (con o sin "#": "4536", "#4536", "for-cc-17").
+    const busqNum = busqueda.replace(/[#\s]/g, '');
     const matchesSearch = !busqueda ||
                          form.templateName?.toLowerCase().includes(busqueda) ||
-                         form.formCode?.toLowerCase().includes(busqueda);
+                         form.formCode?.toLowerCase().includes(busqueda) ||
+                         String(form.id ?? '').includes(busqNum) ||
+                         String(form.createdBy ?? '').toLowerCase().includes(busqueda);
     const matchesArea = !filterArea || form.area === filterArea;
     // El valor de un <select> siempre es texto y el templateId es número:
     // comparando con === nunca coincidía y el filtro dejaba la lista vacía.
@@ -1149,6 +1186,13 @@ export default function SignatureManagement() {
                                   aria-label={`Seleccionar ${form.formCode || form.templateName}`}
                                 />
                                 <span className="sigm-code" title={form.formCode || ''}>{form.formCode || 'S/C'}</span>
+                                {/* 🔢 N° de formulario: es como se lo nombra en planta
+                                    ("el 4536"), y sin él había que abrirlo para saberlo. */}
+                                <span
+                                  className="sigm-code"
+                                  title={`N° de formulario: ${form.id}`}
+                                  style={{ background: '#0f766e', color: '#fff', marginLeft: '6px' }}
+                                >#{form.id}</span>
                                 <span className="sigm-days">{calculatePendingTime(form)}</span>
                               </div>
 
@@ -1299,6 +1343,30 @@ export default function SignatureManagement() {
               <option value="pending">Pendientes</option>
               <option value="rejected">Rechazados</option>
             </select>
+
+            {/* ⏱️ Demora: para ver de un vistazo los que se están atrasando. */}
+            <select
+              value={timingDelay}
+              onChange={(e) => setTimingDelay(e.target.value)}
+              title="Filtrar por demora de la firma"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px' }}
+            >
+              <option value="todos">Demora: todas</option>
+              <option value="ok">⏱️ A tiempo (&lt; 24 h)</option>
+              <option value="atrasado">⚠️ Atrasado (24 a 72 h)</option>
+              <option value="muy">🔴 Muy atrasado (&gt; 72 h)</option>
+              <option value="sin">— Sin tiempo calculado</option>
+            </select>
+
+            {/* 🔎 Búsqueda en el reporte: por N° de formulario, código, área,
+                quién firmó o motivo del rechazo. */}
+            <input
+              type="text"
+              value={timingSearch}
+              onChange={(e) => setTimingSearch(e.target.value)}
+              placeholder="Buscar #form, código, área, motivo…"
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.9rem', background: 'white', marginLeft: '12px', minWidth: '230px' }}
+            />
 
             <button
               onClick={() => loadTimingReport()}
@@ -1467,7 +1535,7 @@ export default function SignatureManagement() {
                 }}>
                   <h3 style={{ margin: 0, color: '#1f2937', fontSize: '1rem' }}>📋 Detalle de formularios</h3>
                   <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>
-                    {(timingReport.details || []).filter(d => timingFilter === 'all' || d.status === timingFilter).length} registros
+                    {detallesTiming.length} registros
                   </span>
                 </div>
                 <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
@@ -1483,9 +1551,7 @@ export default function SignatureManagement() {
                       </tr>
                     </thead>
                     <tbody>
-                      {(timingReport.details || [])
-                        .filter(d => timingFilter === 'all' || d.status === timingFilter)
-                        .map((item, idx) => (
+                      {detallesTiming.map((item, idx) => (
                           <tr key={idx} style={{
                             borderBottom: '1px solid #f1f5f9',
                             background: item.status === 'rejected' ? '#fef2f2' : item.status === 'signed' ? '#f0fdf4' : '#fffbeb'
@@ -1544,7 +1610,7 @@ export default function SignatureManagement() {
                         ))}
                     </tbody>
                   </table>
-                  {(timingReport.details || []).filter(d => timingFilter === 'all' || d.status === timingFilter).length === 0 && (
+                  {detallesTiming.length === 0 && (
                     <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
                       No hay datos para el filtro seleccionado
                     </div>
