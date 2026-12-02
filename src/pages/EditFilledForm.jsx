@@ -891,39 +891,9 @@ function EditFilledForm() {
       );
     }
 
-    // 🕐 ¿ESTA COLUMNA ES UNA HORA?
-    //
-    // En el PD-06 la columna «HORA INICIO» quedó guardada con tipo "date" en la
-    // plantilla (la de al lado, «HORA FIN», con tipo "time"): al editar salía el
-    // calendario "dd/mm/aaaa" en vez del reloj, no dejaba ver ni corregir la hora
-    // y el valor guardado ("01:00") quedaba inválido. Se decide por el NOMBRE de
-    // la columna y también por la FORMA del valor ya guardado.
-    const etiquetaCampo = String(field.label || field.name || '');
-    const valorCrudo = String(value ?? '').trim();
-    const esHoraSola =
-      (/hora/i.test(etiquetaCampo) && !/fecha|vencim|caduc|d[ií]a/i.test(etiquetaCampo))
-      || (/^\d{1,2}:\d{2}(:\d{2})?$/.test(valorCrudo));   // "01:00" o "01:00:00"
-
-    /** Deja solo HH:MM, venga "01:00", "01:00:00" o "2026-11-25T01:00:00". */
-    const valorHora = (v) => {
-      const s = String(v ?? '').trim();
-      if (!s) return '';
-      const m = s.match(/(\d{1,2}):(\d{2})/);
-      return m ? `${m[1].padStart(2, '0')}:${m[2]}` : s;
-    };
-
     switch (field.type) {
       case "date":
-        return esHoraSola ? (
-          <input
-            type="time"
-            value={valorHora(value)}
-            onChange={(e) => onChange(e.target.value)}
-            required={field.required}
-            disabled={disabled}
-            className={tableInputClass}
-          />
-        ) : (
+        return (
           <input
             type="date"
             value={value || ""}
@@ -937,7 +907,7 @@ function EditFilledForm() {
         return (
           <input
             type="time"
-            value={valorHora(value)}
+            value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             required={field.required}
             disabled={disabled}
@@ -947,8 +917,8 @@ function EditFilledForm() {
       case "datetime":
         return (
           <input
-            type={esHoraSola ? "time" : "datetime-local"}
-            value={esHoraSola ? valorHora(value) : (value || "")}
+            type="datetime-local"
+            value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             required={field.required}
             disabled={disabled}

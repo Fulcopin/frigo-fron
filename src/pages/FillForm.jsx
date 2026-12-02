@@ -244,36 +244,6 @@ const guardarConfigHorarios = (cfg) => {
   try { localStorage.setItem(CONFIG_HORARIOS_KEY, JSON.stringify(cfg)); } catch { /* sin storage */ }
 };
 
-
-// 🎨 Color por ÁREA (mismo criterio que Administrar Plantillas): cada proceso
-// tiene su color y los que no estén listados reciben uno estable.
-const COLORES_AREA = {
-  CALIDAD:          { borde: '#0ea5e9' },
-  PRODUCCION:       { borde: '#f97316' },
-  MANTENIMIENTO:    { borde: '#8b5cf6' },
-  SANIDAD:          { borde: '#10b981' },
-  INOCUIDAD:        { borde: '#14b8a6' },
-  ALMACENAMIENTO:   { borde: '#eab308' },
-  BODEGA:           { borde: '#eab308' },
-  LOGISTICA:        { borde: '#3b82f6' },
-  ADMINISTRACION:   { borde: '#64748b' },
-  RECURSOS_HUMANOS: { borde: '#ec4899' },
-  RRHH:             { borde: '#ec4899' },
-  COMERCIAL:        { borde: '#a855f7' },
-  CONTABILIDAD:     { borde: '#22c55e' },
-};
-const PALETA_AREA = ['#0ea5e9','#f97316','#8b5cf6','#10b981','#eab308','#ec4899','#3b82f6','#14b8a6'];
-const colorDeProceso = (proceso) => {
-  const clave = String(proceso ?? '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase().trim().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-  if (!clave) return { borde: '#cbd5e1' };
-  if (COLORES_AREA[clave]) return COLORES_AREA[clave];
-  let h = 0;
-  for (let i = 0; i < clave.length; i++) h = (h * 31 + clave.charCodeAt(i)) % 9973;
-  return { borde: PALETA_AREA[h % PALETA_AREA.length] };
-};
-
 function FillForm() {
   // Hooks de navegación
   const { id } = useParams(); 
@@ -6454,6 +6424,41 @@ useEffect(() => {
       || labelLower.includes('%')
       || labelLower.includes('por ciento')
       || labelLower.includes('porcentaje');
+
+    // 🕐 ¿ESTE CAMPO ES UNA HORA?
+    // En el PD-06 la columna «HORA INICIO» está guardada con tipo "date": al
+    // llenar/editar salía el calendario "dd/mm/aaaa" en vez del reloj y el valor
+    // ("01:00") quedaba inválido. Se decide por el NOMBRE y también por la FORMA
+    // del valor ya guardado.
+    const esHoraPorNombre = /hora/.test(labelLower)
+      && !/fecha|vencim|caduc|d[ií]a/.test(labelLower);
+    const pareceHora = (v) => /^\d{1,2}:\d{2}(:\d{2})?$/.test(String(v ?? '').trim());
+    const soloHora = (v) => {
+      const m = String(v ?? '').trim().match(/(\d{1,2}):(\d{2})/);
+      return m ? `${m[1].padStart(2, '0')}:${m[2]}` : String(v ?? '').trim();
+    };
+    const esHoraEsteCampo = field.type !== 'time'
+      && (esHoraPorNombre || pareceHora(commonProps.value));
+
+    /** Input de hora 24 h (dos desplegables), reutilizado por date/time/datetime. */
+    const renderHora24 = () => (
+      <HoraInput24
+        value={soloHora(commonProps.value)}
+        onChange={(v) => commonProps.onChange({ target: { value: v } })}
+        disabled={commonProps.disabled}
+        marcarVacio={/(inici|entrada|final|salida|termin)/i.test(String(field.label || field.name || ''))}
+        turno={(() => {
+          const t = Object.entries(headerData || {}).find(([k]) => /turno/i.test(k))?.[1];
+          const v = String(t || '').toLowerCase();
+          if (/noche|nocturno/.test(v)) return 'noche';
+          if (/d[ií]a|diurno/.test(v)) return 'dia';
+          return undefined;
+        })()}
+        desde={horaInicioDeLaFila}
+        sinAvisos
+        validarOrden
+      />
+    );
     // ⚠️ NO adivinar por el nombre de la columna si un campo admite decimales.
     // Antes existía un "shouldBeInteger" que, si el título contenía "cantidad", "cajas",
     // "unidades", "piezas" o "número", redondeaba el valor al salir del campo: escribías
@@ -6776,42 +6781,15 @@ useEffect(() => {
           );
         
         case "textarea": return <textarea {...commonProps} rows="3" />;
-        case "date": return <input type="date" {...commonProps} />;
+        case "date":
+          // 🕐 «HORA …» guardada como date: se dibuja el reloj, no el calendario.
+          if (esHoraEsteCampo) return renderHora24();
+          return <input type="date" {...commonProps} />;
         case "time":
-          // Dos desplegables 00-23 y minutos, en vez del input de hora del
-          // navegador. Ese se dibuja según la configuración del DISPOSITIVO: en
-          // una tablet en inglés muestra AM/PM y el operario puede guardar las
-          // 20:00 creyendo que puso las 08:00. El error no se ve al llenar y
-          // aparece semanas después como un turno imposible en el reporte.
-          return (
-            <HoraInput24
-              value={commonProps.value}
-              onChange={(v) => commonProps.onChange({ target: { value: v } })}
-              disabled={commonProps.disabled}
-              marcarVacio={/(inici|entrada|final|salida|termin)/i.test(String(field.label || field.name || ''))}
-              // El turno del encabezado sirve para avisar si la hora no encaja:
-              // turno día con 20:00 casi siempre es un AM/PM mal elegido.
-              turno={(() => {
-                const t = Object.entries(headerData || {})
-                  .find(([k]) => /turno/i.test(k))?.[1];
-                const v = String(t || '').toLowerCase();
-                if (/noche|nocturno/.test(v)) return 'noche';
-                if (/d[ií]a|diurno/.test(v)) return 'dia';
-                return undefined;
-              })()}
-              // Si esta columna es la hora FIN, se le pasa la de inicio de la
-              // misma fila para avisar cuando termina antes de empezar. Es el
-              // síntoma clásico del AM/PM mal elegido.
-              desde={horaInicioDeLaFila}
-              // Avisos apagados: en planta no hay jornadas fijas de 8 horas y
-              // el aviso saltaba en turnos perfectamente normales.
-              sinAvisos
-              // ⏱️ Pero el fin antes que el inicio SÍ se marca en rojo, con la
-              // misma regla que impide guardar (validarHorarios.js).
-              validarOrden
-            />
-          );
-        case "datetime": return <input type="datetime-local" {...commonProps} />;
+          return renderHora24();
+        case "datetime":
+          if (esHoraEsteCampo) return renderHora24();
+          return <input type="datetime-local" {...commonProps} />;
         
         case "calculated":
         case "formula":
@@ -8213,8 +8191,6 @@ useEffect(() => {
                                 style={{
                                     position: 'relative',
                                     border: template.isDraft ? '3px solid #f59e0b' : undefined,
-                                    // 🎨 Un color por ÁREA, para reconocerla de un golpe.
-                                    borderLeft: `6px solid ${colorDeProceso(template.proceso).borde}`,
                                     background: template.isDraft ? 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)' : undefined
                                 }}
                             >
@@ -8247,17 +8223,7 @@ useEffect(() => {
                                         }}>📝</span>
                                     )}
                                 </h3>
-                                {template.proceso && (() => {
-                                    const cArea = colorDeProceso(template.proceso);
-                                    return (
-                                        <p className="template-meta" style={{ margin: '2px 0 4px' }}>
-                                            <span style={{
-                                                display: 'inline-block', background: cArea.borde, color: '#fff',
-                                                borderRadius: '10px', padding: '2px 9px', fontWeight: 700, fontSize: '0.78rem',
-                                            }}>📂 {template.proceso}</span>
-                                        </p>
-                                    );
-                                })()}
+                                {template.proceso && <p className="template-meta">📂 Proceso: {template.proceso}</p>}
                                 {template.frecuencia && <p className="template-meta">📅 Frecuencia: {template.frecuencia}</p>}
                                 
                                 {/* 🆕 BOTON DE ELIMINAR BORRADOR */}
@@ -13179,13 +13145,8 @@ useEffect(() => {
             return <td key={`total-${colIndex}`} style={{ padding: '8px 4px', textAlign: 'center', color: '#6b7280', fontSize: '0.8em' }}>—</td>;
           }
 
-          // ∑ TOTAL DE LA COLUMNA — según lo configurado en la plantilla:
-          // suma, promedio, máximo, mínimo, conteo o % del total.
-          const totalOp = col.totalOp || (col.includeInSum === false ? 'ninguno' : 'suma');
-          if (totalOp === 'ninguno') {
-            return <td key={`total-${colIndex}`} style={{ padding: '8px 4px', textAlign: 'center', color: '#6b7280', fontSize: '0.8em' }}>—</td>;
-          }
-          const valores = [];
+          // Sumar todos los valores de esta columna
+          let columnTotal = 0;
           let hasValues = false;
 
           // Para columnas TOTAL en formularios 15 Tinas, recalcular desde los PESO de cada fila
@@ -13204,7 +13165,7 @@ useEffect(() => {
                   if (!isNaN(val)) sumaFila += val;
                 }
               });
-              valores.push(sumaFila);
+              columnTotal += sumaFila;
               if (sumaFila > 0) hasValues = true;
             });
           } else if (col.type === 'calculated' && col.formula) {
@@ -13212,7 +13173,7 @@ useEffect(() => {
             rows.forEach((row, ri) => {
               const val = parseFloat(calcularFormulaDinamica(col.formula, row, rows, ri));
               if (!isNaN(val)) {
-                valores.push(val);
+                columnTotal += val;
                 hasValues = true;
               }
             });
@@ -13226,7 +13187,7 @@ useEffect(() => {
               }
               const val = parseFloat(rawVal);
               if (!isNaN(val)) {
-                valores.push(val);
+                columnTotal += val;
                 hasValues = true;
               }
             });
@@ -13241,20 +13202,7 @@ useEffect(() => {
               color: hasValues ? '#4338ca' : '#9ca3af',
               backgroundColor: hasValues ? '#e0e7ff' : 'transparent'
             }}>
-              {(() => {
-                if (!hasValues || valores.length === 0) return '—';
-                const nums = valores.filter(v => Number.isFinite(v));
-                if (nums.length === 0) return '—';
-                const sumaTot = nums.reduce((a, b) => a + b, 0);
-                switch (totalOp) {
-                  case 'promedio':  return (sumaTot / nums.length).toFixed(2);
-                  case 'maximo':    return Math.max(...nums).toFixed(2);
-                  case 'minimo':    return Math.min(...nums).toFixed(2);
-                  case 'conteo':    return String(nums.length);
-                  case 'porcentaje': return `${sumaTot.toFixed(2)} %`;
-                  default:          return sumaTot.toFixed(2);
-                }
-              })()}
+              {hasValues ? columnTotal.toFixed(2) : '—'}
             </td>
           );
         })}
