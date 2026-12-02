@@ -36,6 +36,9 @@ export default function SignatureManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterArea, setFilterArea] = useState('');
   const [filterTemplate, setFilterTemplate] = useState('');
+  // 📅 Rango de fechas del REGISTRO en la bandeja de pendientes.
+  const [filterDesde, setFilterDesde] = useState('');
+  const [filterHasta, setFilterHasta] = useState('');
   const [templates, setTemplates] = useState([]);
   const [signatureTab, setSignatureTab] = useState('upload'); // 'upload' o 'draw'
   const [isDrawing, setIsDrawing] = useState(false);
@@ -910,6 +913,11 @@ export default function SignatureManagement() {
     // comparando con === nunca coincidía y el filtro dejaba la lista vacía.
     const matchesTemplate = !filterTemplate ||
                             String(form.templateId ?? '') === String(filterTemplate);
+    // 📅 Rango de fechas del registro (createdDate).
+    const fechaForm = String(form.createdDate || '').slice(0, 10);
+    const matchesFecha =
+      (!filterDesde || !fechaForm || fechaForm >= filterDesde) &&
+      (!filterHasta || !fechaForm || fechaForm <= filterHasta);
     
     // ✅ Excluir formularios rechazados
     const isNotRejected = !form.isRejected;
@@ -918,7 +926,7 @@ export default function SignatureManagement() {
     // Si estamos en la pestaña normal (pending), mostrar solo los asignados específicamente a este usuario
     const isAssigned = mainTab === 'admin_all' ? true : isUserAssignedToSign(form);
     
-    return matchesSearch && matchesArea && matchesTemplate && isAssigned && isNotRejected;
+    return matchesSearch && matchesArea && matchesTemplate && matchesFecha && isAssigned && isNotRejected;
   });
 
   // Agrupar formularios filtrados por plantilla
@@ -1080,6 +1088,34 @@ export default function SignatureManagement() {
             </option>
           ))}
         </select>
+
+        {/* 📅 Filtro por fecha del registro */}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: '#475569' }}>
+          Fecha:
+          <input
+            type="date"
+            value={filterDesde}
+            onChange={(e) => setFilterDesde(e.target.value)}
+            title="Desde (fecha del registro)"
+            style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.88rem' }}
+          />
+          a
+          <input
+            type="date"
+            value={filterHasta}
+            onChange={(e) => setFilterHasta(e.target.value)}
+            title="Hasta (fecha del registro)"
+            style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.88rem' }}
+          />
+          {(filterDesde || filterHasta) && (
+            <button
+              type="button"
+              onClick={() => { setFilterDesde(''); setFilterHasta(''); }}
+              title="Quitar el filtro de fechas"
+              style={{ padding: '6px 9px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', cursor: 'pointer', fontWeight: 700 }}
+            >✕</button>
+          )}
+        </span>
 
         <span className="sigm-spacer" />
 
