@@ -410,6 +410,12 @@ function FillForm() {
   // 🛡️ Guards para prevenir doble ejecución de guardado
   const lookupsEnCursoRef = useRef(new Set()); // búsquedas por código ya lanzadas (celda + código)
   const isSavingRef = useRef(false);
+  // 🆔 ID del registro que se acaba de crear desde esta pantalla. Sin esto,
+  //    al guardar un formulario NUEVO y volver a apretar Guardar (por ejemplo
+  //    después de confirmar avisos) se hacía otro POST y quedaba un registro
+  //    DUPLICADO con un minuto de diferencia. Con el id guardado, el segundo
+  //    guardado actualiza el mismo registro.
+  const formularioGuardadoRef = useRef(null);
   const isDraftSavingRef = useRef(false);
 
   // 🔍 Estado de Zoom para el formulario
@@ -1726,6 +1732,7 @@ useEffect(() => {
     setSelectedLotes(!template.usaApi ? ['MANUAL'] : []);
     // 🔧 FIX: Resetear draftId al crear pestaña nueva (no es un borrador)
     setCurrentDraftId(null);
+    formularioGuardadoRef.current = null;
     console.log(`✅ Pestaña #${nextTabId} creada y activada: "${template.nombre}"`);
   };
 
@@ -1849,6 +1856,8 @@ useEffect(() => {
       setSelectedLotes([]);
       setLotesConfirmados(false);
       setCurrentDraftId(null);
+      formularioGuardadoRef.current = null;
+    formularioGuardadoRef.current = null;
       localStorage.removeItem(TABS_PERSISTENCE_KEY);
       return;
     }
@@ -7145,6 +7154,7 @@ useEffect(() => {
           setSelectedLotes([]);
           setActiveTabIndex(0);
           setCurrentDraftId(null);
+      formularioGuardadoRef.current = null;
         } else {
           // Quedan otras pestañas: cambiar a la siguiente
           const nextIndex = Math.max(0, indexToRemove - 1);
@@ -7780,8 +7790,11 @@ useEffect(() => {
       area: selectedTemplate.proceso || '', // El "proceso" del template actúa como área
     };
 
-    const method = id ? 'PUT' : 'POST';
-    const url = id ? `${API_URL_FILLED_FORMS}/${id}` : API_URL_FILLED_FORMS;
+    // Si es una edición, el id viene por la ruta; si es un formulario nuevo que
+    // ya se guardó una vez, se usa el id que devolvió el servidor (PUT).
+    const idParaGuardar = id || formularioGuardadoRef.current;
+    const method = idParaGuardar ? 'PUT' : 'POST';
+    const url = idParaGuardar ? `${API_URL_FILLED_FORMS}/${idParaGuardar}` : API_URL_FILLED_FORMS;
     
     console.log(`💾 [SAVE] Enviando ${method} a ${url}`);
     console.log('💾 [SAVE] Payload templateID:', payload.templateID);
@@ -7807,6 +7820,10 @@ useEffect(() => {
       console.log('💾 [SAVE] ✅ Respuesta exitosa:', responseData);
 
       // ✅ EL GUARDADO FUE EXITOSO
+      // Se recuerda el id: si se vuelve a guardar, se ACTUALIZA ese registro
+      // en vez de crear otro (era la causa de los duplicados).
+      const idCreado = responseData?.formID ?? responseData?.id ?? responseData?.FormID ?? null;
+      if (idCreado) formularioGuardadoRef.current = Number(idCreado);
       setHasUnsavedChanges(false);
       setAvisosTurno('');
       // 🔐 La sesión vuelve a arrancar sus horas: quien está guardando
