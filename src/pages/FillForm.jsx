@@ -365,6 +365,11 @@ function FillForm() {
   
   // Estados de UI/Guardado
   const [showSuccess, setShowSuccess] = useState(false)
+  // 🔢 Número del registro que se acaba de guardar: se muestra en el cartel de
+  // confirmación ("Guardado como #5968"). Antes, en un formulario nuevo, no
+  // había forma de saber si se había guardado y se volvía a apretar Guardar:
+  // eso terminaba creando un registro duplicado.
+  const [ultimoGuardadoId, setUltimoGuardadoId] = useState(null)
   const [autoSaveStatus, setAutoSaveStatus] = useState('')
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [draftSaving, setDraftSaving] = useState(false) // 📝 Estado de guardado de borrador
@@ -410,6 +415,8 @@ function FillForm() {
   // 🛡️ Guards para prevenir doble ejecución de guardado
   const lookupsEnCursoRef = useRef(new Set()); // búsquedas por código ya lanzadas (celda + código)
   const isSavingRef = useRef(false);
+  // Evita que un doble clic en «Confirmar» del diálogo previo dispare DOS guardados seguidos.
+  const previaConfirmadaRef = useRef(false);
   // 🆔 ID del registro que se acaba de crear desde esta pantalla. Sin esto,
   //    al guardar un formulario NUEVO y volver a apretar Guardar (por ejemplo
   //    después de confirmar avisos) se hacía otro POST y quedaba un registro
@@ -7406,7 +7413,14 @@ useEffect(() => {
   };
 
   /** Confirma la previa: aplica la fecha si se cambió y guarda. */
-  const confirmarPreviaGuardado = () => {
+  const confirmarPreviaGuardado = async () => {
+    if (previaConfirmadaRef.current) return;
+    previaConfirmadaRef.current = true;
+    setTimeout(() => { previaConfirmadaRef.current = false; }, 2000);
+    return confirmarPreviaGuardadoInterno();
+  };
+
+  const confirmarPreviaGuardadoInterno = () => {
     const previa = previaGuardado;
     setPreviaGuardado(null);
     if (!previa) return;
@@ -7824,6 +7838,7 @@ useEffect(() => {
       // en vez de crear otro (era la causa de los duplicados).
       const idCreado = responseData?.formID ?? responseData?.id ?? responseData?.FormID ?? null;
       if (idCreado) formularioGuardadoRef.current = Number(idCreado);
+      setUltimoGuardadoId(idCreado ? Number(idCreado) : (id ? Number(id) : null));
       setHasUnsavedChanges(false);
       setAvisosTurno('');
       // 🔐 La sesión vuelve a arrancar sus horas: quien está guardando
@@ -9269,6 +9284,11 @@ useEffect(() => {
             <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: 'bold' }}>
               {id ? '¡Formulario Actualizado!' : '¡Formulario Guardado!'}
             </h2>
+            {ultimoGuardadoId && (
+              <p style={{ margin: '0 0 8px 0', fontSize: '20px', fontWeight: 800, background: 'rgba(255,255,255,.18)', padding: '8px 14px', borderRadius: '10px' }}>
+                Registro #{ultimoGuardadoId}
+              </p>
+            )}
             <p style={{ margin: 0, fontSize: '16px', opacity: 0.9 }}>
               Los datos se han guardado exitosamente
             </p>
