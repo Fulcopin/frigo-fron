@@ -11,6 +11,7 @@ import ScrollButton from "../components/ScrollButton"
 import SignatureUploader from "../components/SignatureUploader"
 import TextoEnriquecido from "../components/TextoEnriquecido"
 import TituloNota from "../components/TituloNota"
+import CompararRegistros from '../components/CompararRegistros';
 import { loadFormWithVersionInfo, updateFilledForm } from "../utils/filledFormsUtils"
 import { exportFormToPDF } from "../services/pdfExportService"
 import { exportFormToExcel } from "../services/excelExportService"
@@ -311,6 +312,8 @@ function ViewForms() {
 
   const [selectedForm, setSelectedForm] = useState(null)
   const [selectedFormVersionInfo, setSelectedFormVersionInfo] = useState(null)
+  // 🔍 Comparar con otro registro del mismo formulario (cargas duplicadas)
+  const [compararAbierto, setCompararAbierto] = useState(false)
 
   // 🔍 Valores modificados después de guardado (solo Admin y Costos).
   //    cambiosIdx: Map clave-de-celda → { antes, despues, porQuien, ... }
@@ -1142,6 +1145,11 @@ function ViewForms() {
           <button onClick={() => setSelectedForm(null)} className="btn-back">← Volver a la lista</button>
           <div className="viewer-actions">
             <button onClick={printForm} className="btn-secondary">🖨️ Imprimir</button>
+            <button
+              onClick={() => setCompararAbierto(true)}
+              className="btn-secondary"
+              title="Comparar este registro con otro del mismo formulario (para detectar cargas duplicadas)"
+            >🔍 Comparar</button>
             {(() => {
               // Verificar si todas las firmas requeridas están completas
               const requiredFirmas = Array.isArray(correspondingTemplate?.firmas) ? correspondingTemplate.firmas : (typeof correspondingTemplate?.firmas === 'string' ? safeParse(correspondingTemplate.firmas, []) : []);
@@ -2747,6 +2755,17 @@ function ViewForms() {
           src={imagenAmpliada.src}
           titulo={imagenAmpliada.titulo}
           onClose={() => setImagenAmpliada(null)}
+        />
+      )}
+
+      {/* 🔍 COMPARAR CON OTRO REGISTRO (mismo formulario) */}
+      {compararAbierto && selectedForm && (
+        <CompararRegistros
+          actual={selectedForm}
+          candidatos={(forms || []).filter(f =>
+            String(f.templateID) === String(selectedForm.templateID) &&
+            Number(f.formID) !== Number(selectedForm.formID))}
+          onCerrar={() => setCompararAbierto(false)}
         />
       )}
 
