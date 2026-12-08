@@ -91,6 +91,17 @@ export async function getMovimientosGlobal(filtros = {}, onAvance) {
   return acumulado;
 }
 
+/**
+ * 🧰 Completa los movimientos que faltan: crea la ENTRADA de los lotes que se
+ * dieron de alta sin movimiento (antes el alta en lote no la registraba). No
+ * duplica nada; se puede correr las veces que haga falta.
+ */
+export async function repararMovimientos() {
+  const res = await fetch(`${API_BASE_URL}/LotesInventario/reparar-movimientos`, { method: 'POST' });
+  if (!res.ok) throw new Error(`No se pudieron completar los movimientos (error ${res.status}).`);
+  return res.json();
+}
+
 /** Lotes del inventario: se usan para el saldo actual y para listar productos. */
 export async function getLotes(filtros = {}) {
   const q = new URLSearchParams();
@@ -275,6 +286,6 @@ export const lbs = (n) =>
   num(n).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default {
-  getMovimientosGlobal, getLotes, getCostos, guardarCosto, borrarCosto,
+  getMovimientosGlobal, getLotes, getCostos, guardarCosto, borrarCosto, repararMovimientos,
   armarKardex, armarFlujoProcesos, claveProducto, num, money, lbs,
 };

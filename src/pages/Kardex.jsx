@@ -21,6 +21,7 @@ import { filasParaExcel } from '../utils/numeroParaExcel';
 import authService from '../services/authService';
 import {
   getMovimientosGlobal, getLotes, getCostos, guardarCosto, borrarCosto,
+  repararMovimientos,
   armarKardex, armarFlujoProcesos, claveProducto, money, lbs, num,
 } from '../services/kardexService';
 import './Kardex.css';
@@ -55,6 +56,7 @@ export default function Kardex() {
   // varios a la vez, sin elegir uno por uno en el desplegable).
   const [abiertos, setAbiertos] = useState(() => new Set());
   const [busqueda, setBusqueda] = useState('');
+  const [reparando, setReparando] = useState(false);
 
   // Alta de costo
   const [formCosto, setFormCosto] = useState({ producto: '', costoUnitario: '', unidad: 'Lb', notas: '' });
@@ -185,6 +187,30 @@ export default function Kardex() {
     if (copia.has(clave)) copia.delete(clave); else copia.add(clave);
     return copia;
   });
+
+  /**
+   * 🧰 Completar movimientos: crea la ENTRADA de los lotes que se cargaron sin
+   * movimiento (pasó con el alta en lote), para que el Kardex y el flujo
+   * muestren entradas y salidas de verdad. No duplica nada.
+   */
+  const completarMovimientos = async () => {
+    if (reparando) return;
+    if (!window.confirm(
+      '¿Completar los movimientos que faltan?\n\n' +
+      'Se crea la ENTRADA de los lotes que se cargaron sin movimiento. ' +
+      'No duplica nada y después el Kardex muestra la historia completa.'
+    )) return;
+    setReparando(true);
+    try {
+      const r = await repararMovimientos();
+      setAviso(`✅ Movimientos completados: ${r.creados} entrada(s) creadas de ${r.lotes} lote(s).`);
+      await cargar();
+    } catch (e) {
+      setError(e.message || 'No se pudieron completar los movimientos.');
+    } finally {
+      setReparando(false);
+    }
+  };
 
   // ── Costos ──────────────────────────────────────────────────────────────
   const onGuardarCosto = async (e) => {
@@ -318,6 +344,14 @@ export default function Kardex() {
           </button>
           <button className="kx-btn kx-btn-excel" hidden={!puede('costos.exportar')} onClick={exportar} disabled={resumen.length === 0}>
             📥 Excel
+          </button>
+          <button
+            className="kx-btn"
+            onClick={completarMovimientos}
+            disabled={reparando}
+            title="Crea la ENTRADA que les falta a los lotes cargados sin movimiento (no duplica nada)"
+          >
+            {reparando ? '⏳ Completando…' : '🧰 Completar movimientos'}
           </button>
         </div>
       </div>
