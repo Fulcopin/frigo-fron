@@ -7,6 +7,7 @@ import SignatureUploader from "../components/SignatureUploader"
 import TextoEnriquecido from "../components/TextoEnriquecido"
 import UserSelector from "../components/UserSelector"
 import { CLOUDINARY_CONFIG } from "../config/cloudinary.config"
+import CampoImagen from "../components/CampoImagen"
 import { fetchUsers, filterUsersByPuesto } from "../services/userService"
 import authService from "../services/authService"
 import "./FillForm.css" // Reutilizamos los estilos de FillForm
@@ -1041,6 +1042,18 @@ function EditFilledForm() {
             title="Valor calculado automáticamente"
             className={tableInputClass}
             style={{ backgroundColor: '#f0fdf4', fontWeight: 'bold', cursor: 'not-allowed' }}
+          />
+        );
+      // 📷 Imagen: se ve la que está y se puede eliminar o cambiar por otra.
+      // Antes caía en el campo de texto y solo mostraba la URL de Cloudinary.
+      case "image":
+        return (
+          <CampoImagen
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            label={field.label || field.name || "imagen"}
+            staticImage={field.staticImage || null}
           />
         );
       case "textarea":
