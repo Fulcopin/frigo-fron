@@ -247,6 +247,10 @@ export default function LotesInventario() {
   const [detalleLote, setDetalleLote] = useState(null);
   // 📜 Lote cuyo kardex se está viendo (modal aparte, sin pasar por el detalle)
   const [kardexLote, setKardexLote] = useState(null);
+  // ✏️ Edición manual de un lote (todos los campos)
+  const [loteEditando, setLoteEditando] = useState(null);
+  const [guardandoLote, setGuardandoLote] = useState(false);
+  const [errorLote, setErrorLote] = useState('');
   // Filtro por código de formulario de origen (FOR-PD-04, FOR-CC-01…)
   const [filtroForm, setFiltroForm] = useState('');
   // Plantillas: el lote guarda el templateId, el código legible vive acá
@@ -335,16 +339,74 @@ export default function LotesInventario() {
       tab === 'todos' ? true :
       tab === 'disponibles' ? l.estado === 'disponible' || l.estado === 'parcial' :
       l.estado === 'consumido';
-    const matchBuscar = !buscar ||
-      l.lote?.toLowerCase().includes(buscar.toLowerCase()) ||
-      l.producto?.toLowerCase().includes(buscar.toLowerCase()) ||
-      l.proceso?.toLowerCase().includes(buscar.toLowerCase());
+    // 🔎 Se busca en todo lo que identifica a un lote: número, producto,
+    // proceso, notas (ahí suele quedar el código del proveedor), lote padre,
+    // clasificación y número de formulario. Antes solo miraba los tres primeros
+    // y un lote que existía "no aparecía" al buscar por su código de factura.
+    const q = (buscar || '').toLowerCase().trim();
+    const matchBuscar = !q ||
+      String(l.lote ?? '').toLowerCase().includes(q) ||
+      String(l.producto ?? '').toLowerCase().includes(q) ||
+      String(l.proceso ?? '').toLowerCase().includes(q) ||
+      String(l.notas ?? '').toLowerCase().includes(q) ||
+      String(l.lotePadre ?? '').toLowerCase().includes(q) ||
+      String(l.clasificacion ?? '').toLowerCase().includes(q) ||
+      String(l.formId ?? '').toLowerCase().includes(q);
     const matchProc = !filtroProc || l.proceso === filtroProc;
     const matchForm =
       !filtroForm ||
       (filtroForm === '__sin__' ? !codigoFormDe(l) : codigoFormDe(l) === filtroForm);
     return matchTab && matchBuscar && matchProc && matchForm;
   });
+
+  /**
+   * ✏️ Guardar la edición manual de un lote. Se mandan todos los campos: el
+   * backend aplica solo los que llegan y, si cambia el saldo, anota el ajuste
+   * en el kardex (entrada o salida con la diferencia).
+   */
+  const guardarLoteEditado = async () => {
+    if (!loteEditando) return;
+    setGuardandoLote(true);
+    setErrorLote('');
+    try {
+      const num = (v) => {
+        if (v === '' || v === null || v === undefined) return undefined;
+        const x = Number(String(v).replace(',', '.'));
+        return Number.isFinite(x) ? x : undefined;
+      };
+      const cuerpo = {
+        numeroLote: loteEditando.lote,
+        proceso: loteEditando.proceso,
+        producto: loteEditando.producto,
+        clasificacion: loteEditando.clasificacion,
+        lotePadre: loteEditando.lotePadre ?? '',
+        estado: loteEditando.estado,
+        notas: loteEditando.notas,
+        pesoEntrada: num(loteEditando.pesoEntrada),
+        desperdicio: num(loteEditando.desperdicio),
+        pesoNeto: num(loteEditando.pesoNeto),
+        saldo: num(loteEditando.saldo),
+        fecha: loteEditando.fecha ? String(loteEditando.fecha).slice(0, 10) : undefined,
+      };
+      const res = await fetch(`${API_BASE_URL}/LotesInventario/${loteEditando.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+      });
+      if (!res.ok) {
+        const texto = await res.text().catch(() => '');
+        let msg = `Error ${res.status}`;
+        try { msg = JSON.parse(texto)?.message || msg; } catch { if (texto) msg = texto; }
+        throw new Error(msg);
+      }
+      setLoteEditando(null);
+      await cargarLotes();
+    } catch (e) {
+      setErrorLote(e.message || 'No se pudo guardar el lote.');
+    } finally {
+      setGuardandoLote(false);
+    }
+  };
 
   // ── Estadísticas ──
   // Se calculan sobre el SALDO (lo que queda de verdad), no sobre el peso neto:
@@ -792,6 +854,11 @@ export default function LotesInventario() {
                         </td>
                         <td className="li-acciones">
                           <button className="li-btn-sm li-btn-det" onClick={() => setDetalleLote(l)} title="Ver detalle">🔍</button>
+                          <button
+                            className="li-btn-sm li-btn-det"
+                            onClick={() => { setErrorLote(''); setLoteEditando({ ...l }); }}
+                            title="Editar el lote: número, producto, pesos, saldo, estado…"
+                          >✏️</button>
                           <button className="li-btn-sm li-btn-kardex" onClick={() => setKardexLote(l)} title="Ver kardex: entradas, salidas y en qué proceso se usó">📜</button>
                           {l.estado !== 'consumido' && (
                             <button className="li-btn-sm li-btn-cons" onClick={() => handleConsumir(l)} title="Marcar consumido">✓</button>
@@ -811,7 +878,75 @@ export default function LotesInventario() {
             </div>
           )}
 
-          {/* ── PAGINACIÓN ── */}
+          {/* ✏️ MODAL: EDITAR LOTE (todos los campos) */}
+      {loteEditando && (
+        <div className="li-modal-overlay" onClick={() => !guardandoLote && setLoteEditando(null)}>
+          <div className="li-modal" style={{ maxWidth: '760px' }} onClick={e => e.stopPropagation()}>
+            <div className="li-modal-head">
+              <h3>✏️ Editar lote {loteEditando.lote}</h3>
+              <button className="li-modal-close" onClick={() => setLoteEditando(null)}>✕</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 14px', padding: '4px 2px 12px' }}>
+              <label>Número de lote
+                <input value={loteEditando.lote || ''} onChange={e => setLoteEditando({ ...loteEditando, lote: e.target.value })} />
+              </label>
+              <label>Estado
+                <select value={loteEditando.estado || 'disponible'} onChange={e => setLoteEditando({ ...loteEditando, estado: e.target.value })}>
+                  <option value="disponible">disponible</option>
+                  <option value="parcial">parcial</option>
+                  <option value="consumido">consumido</option>
+                </select>
+              </label>
+              <label>Producto
+                <input value={loteEditando.producto || ''} onChange={e => setLoteEditando({ ...loteEditando, producto: e.target.value })} />
+              </label>
+              <label>Clasificación
+                <input value={loteEditando.clasificacion || ''} onChange={e => setLoteEditando({ ...loteEditando, clasificacion: e.target.value })} />
+              </label>
+              <label>Proceso
+                <input value={loteEditando.proceso || ''} onChange={e => setLoteEditando({ ...loteEditando, proceso: e.target.value })} />
+              </label>
+              <label>Lote padre
+                <input value={loteEditando.lotePadre || ''} onChange={e => setLoteEditando({ ...loteEditando, lotePadre: e.target.value })} />
+              </label>
+              <label>Peso entrada (lb)
+                <input type="number" step="0.01" value={loteEditando.pesoEntrada ?? ''} onChange={e => setLoteEditando({ ...loteEditando, pesoEntrada: e.target.value })} />
+              </label>
+              <label>Desperdicio (lb)
+                <input type="number" step="0.01" value={loteEditando.desperdicio ?? ''} onChange={e => setLoteEditando({ ...loteEditando, desperdicio: e.target.value })} />
+              </label>
+              <label>Peso neto (lb)
+                <input type="number" step="0.01" value={loteEditando.pesoNeto ?? ''} onChange={e => setLoteEditando({ ...loteEditando, pesoNeto: e.target.value })} />
+              </label>
+              <label>Saldo (lb) — cambia el disponible
+                <input type="number" step="0.01" value={loteEditando.saldo ?? ''} onChange={e => setLoteEditando({ ...loteEditando, saldo: e.target.value })} />
+              </label>
+              <label>Fecha
+                <input type="date" value={String(loteEditando.fecha || '').slice(0, 10)} onChange={e => setLoteEditando({ ...loteEditando, fecha: e.target.value })} />
+              </label>
+              <label>Notas
+                <input value={loteEditando.notas || ''} onChange={e => setLoteEditando({ ...loteEditando, notas: e.target.value })} />
+              </label>
+            </div>
+
+            {errorLote && (
+              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '8px 10px', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '10px' }}>
+                ⚠️ {errorLote}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button className="li-btn-secondary" onClick={() => setLoteEditando(null)} disabled={guardandoLote}>Cancelar</button>
+              <button className="li-btn-primary" onClick={guardarLoteEditado} disabled={guardandoLote}>
+                {guardandoLote ? '⏳ Guardando…' : '💾 Guardar lote'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── PAGINACIÓN ── */}
           {lotesFiltrados.length > POR_PAGINA && (
             <div className="li-pagination">
               <button
