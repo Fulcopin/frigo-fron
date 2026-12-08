@@ -399,6 +399,27 @@ export default function LotesInventario() {
         try { msg = JSON.parse(texto)?.message || msg; } catch { if (texto) msg = texto; }
         throw new Error(msg);
       }
+      // 🔍 Verificar que el servidor haya guardado TODO: si la API es vieja,
+      // ignora en silencio los campos nuevos (lote padre, número, saldo…) y
+      // parecía que "no guarda". Mejor avisarlo que dejarlo pasar.
+      const guardado = await res.json().catch(() => null);
+      const igual = (a, b) => String(a ?? '').trim() === String(b ?? '').trim();
+      const noAplicados = [];
+      if (guardado) {
+        if (cuerpo.lotePadre !== undefined && !igual(guardado.lotePadre, cuerpo.lotePadre)) noAplicados.push('lote padre');
+        if (cuerpo.numeroLote !== undefined && !igual(guardado.numeroLote, cuerpo.numeroLote)) noAplicados.push('número de lote');
+        if (cuerpo.estado !== undefined && !igual(guardado.estado, cuerpo.estado)) noAplicados.push('estado');
+        if (cuerpo.saldo !== undefined && Number(guardado.saldo) !== Number(cuerpo.saldo)) noAplicados.push('saldo');
+        if (cuerpo.pesoNeto !== undefined && Number(guardado.pesoNeto) !== Number(cuerpo.pesoNeto)) noAplicados.push('peso neto');
+      }
+      if (noAplicados.length > 0) {
+        setErrorLote(
+          `El servidor NO guardó: ${noAplicados.join(', ')}.\n\n` +
+          'La API está desactualizada: publicá el backend nuevo (dotnet publish) y reiniciá el sitio.'
+        );
+        await cargarLotes();
+        return;
+      }
       setLoteEditando(null);
       await cargarLotes();
     } catch (e) {
