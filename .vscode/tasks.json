@@ -1,0 +1,28 @@
+﻿{
+  // Tareas para compilar/publicar SIN pasar por C# Dev Kit.
+  // El error MSB4062 (System.Runtime 10.0.0.0) viene de la extensión: sus tareas
+  // de MSBuild están hechas para .NET 10 y en esta máquina sólo hay .NET 9.
+  // Estas tareas llaman a dotnet directamente y compilan sin problema.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Backend: compilar",
+      "type": "shell",
+      "command": "dotnet build backend-frigo/FormBuilder.API.csproj -v q --nologo",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Backend: publicar (entrega\\backend-publish)",
+      "type": "shell",
+      "command": "dotnet publish backend-frigo/FormBuilder.API.csproj -c Release -o entrega/backend-publish --nologo",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Front: build (dist)",
+      "type": "shell",
+      "command": "npm run build",
+      "problemMatcher": []
+    }
+  ]
+}
