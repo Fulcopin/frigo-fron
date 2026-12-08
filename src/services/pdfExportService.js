@@ -1554,10 +1554,14 @@ const rows = tableData.map((row, rowIndex) => {
       }
     }
 
-    // 2. 🎯 SI ES LA COLUMNA DE "TOTAL" (Lógica copiada del ViewForms que sí funciona)
+    // 2. 🎯 SI ES LA COLUMNA DE "TOTAL": solo la MISMA columna escrita distinto.
+    //    Antes tomaba cualquier llave con "TOTAL": en el PD-10 el REEMPAQUE y el
+    //    SUBPRODUCTO vacíos salían con el valor del SUBTOTAL.
     if (colHeader.includes("TOTAL") && (!value || value === "")) {
-      // Buscamos cualquier llave en la data que contenga la palabra TOTAL
-      const totalKey = rowKeys.find(key => key.toUpperCase().includes('TOTAL'));
+      const objetivoCol = colHeader.replace(/[^A-Z0-9]/g, '');
+      const totalKey = objetivoCol
+        ? rowKeys.find(key => String(key).toUpperCase().replace(/[^A-Z0-9]/g, '') === objetivoCol)
+        : null;
       if (totalKey) value = row[totalKey];
     }
     

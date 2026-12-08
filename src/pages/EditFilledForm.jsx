@@ -1549,8 +1549,13 @@ Template: ${template?.nombre}
           if (foundKey) {
             cellName = foundKey;
           } else if (colLabel.toUpperCase().includes("TOTAL")) {
-            // Si es columna de total, buscamos cualquier llave que diga TOTAL
-            const totalKey = rowKeys.find(k => k.toUpperCase().includes("TOTAL"));
+            // Solo la MISMA columna con otro escapado (tildes/espacios/guiones).
+            // Antes tomaba cualquier llave con "TOTAL" y en el PD-10 el REEMPAQUE
+            // y el SUBPRODUCTO vacíos se llenaban con el valor del SUBTOTAL.
+            const objetivoEd = String(colLabel || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const totalKey = objetivoEd
+              ? rowKeys.find(k => String(k).toUpperCase().replace(/[^A-Z0-9]/g, '') === objetivoEd)
+              : null;
             if (totalKey) cellName = totalKey;
           }
         }

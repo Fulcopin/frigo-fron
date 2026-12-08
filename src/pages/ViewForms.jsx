@@ -1696,7 +1696,16 @@ function ViewForms() {
                                   if (pesoKey) cellValue = safeRow[pesoKey];
                                 } 
                                 else if (isTotalColumn) {
-                                  const totalKey = rowKeys.find(k => String(k).toUpperCase().includes('TOTAL'));
+                                  // ⚠️ Solo se acepta la MISMA columna escrita distinto
+                                  // (tildes, espacios, guiones). Antes se tomaba la primera
+                                  // llave que contuviera "TOTAL", así que en el PD-10 el
+                                  // REEMPAQUE y el SUBPRODUCTO vacíos mostraban el valor del
+                                  // SUBTOTAL (8, 226…) y parecía que el sistema los había
+                                  // cargado solo. Una celda vacía debe verse vacía.
+                                  const objetivo = colLabelUpper.replace(/[^A-Z0-9]/g, '');
+                                  const totalKey = objetivo
+                                    ? rowKeys.find(k => String(k).toUpperCase().replace(/[^A-Z0-9]/g, '') === objetivo)
+                                    : null;
                                   if (totalKey) cellValue = safeRow[totalKey];
                                 }
                               }
@@ -1824,7 +1833,13 @@ function ViewForms() {
                                     const pesoKey = rowKeys.find(k => String(k).toUpperCase().includes(`PESO${pesoNum}`) && !String(k).toUpperCase().includes('TOTAL'));
                                     if (pesoKey) cellValue = row[pesoKey];
                                   } else if (colLabel.includes('TOTAL') || colId.includes('TOTAL')) {
-                                    const totalKey = rowKeys.find(k => String(k).toUpperCase().includes('TOTAL'));
+                                    // Solo la MISMA columna escrita distinto (ver nota en el otro
+                                    // bloque): copiar "la primera que diga TOTAL" hacía que en el
+                                    // PD-10 el REEMPAQUE/SUBPRODUCTO vacíos mostraran el SUBTOTAL.
+                                    const objetivoVf = String(colLabel || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                                    const totalKey = objetivoVf
+                                      ? rowKeys.find(k => String(k).toUpperCase().replace(/[^A-Z0-9]/g, '') === objetivoVf)
+                                      : null;
                                     if (totalKey) cellValue = row[totalKey];
                                   }
                                 }
