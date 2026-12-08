@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 /**
  * BorradoresPendientes.jsx
  * ─────────────────────────────────────────────────────────────────────────────
@@ -26,7 +28,6 @@ import { fechaInternaDeFormulario } from '../utils/fechaFormulario';
 import './BorradoresPendientes.css';
 
 // Costos es la usuaria del aviso; admin y supervisor lo ven para poder ayudar.
-const ROLES_QUE_LO_VEN = ['costos', 'admin', 'supervisor'];
 
 // Con el reporte abierto, la lista se refresca sola cada minuto: si alguien
 // guarda, el documento desaparece sin que haya que recargar la página.
@@ -83,7 +84,8 @@ const fechaHora = (valor) => {
 
 export default function BorradoresPendientes() {
   const { user } = useAuth();
-  const puedeVer = Boolean(user && ROLES_QUE_LO_VEN.includes(user.rol));
+  const { puede } = useDocsPermissions();
+  const puedeVer = Boolean(user && puede('borradores.pendientes'));
 
   const [soloPD, setSoloPD] = useState(true);
   const [borradores, setBorradores] = useState([]);

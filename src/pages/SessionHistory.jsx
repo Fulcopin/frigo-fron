@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import React, { useState, useEffect } from 'react';
 import sessionTimeService from '../services/sessionTimeService';
 import authService from '../services/authService';
@@ -9,6 +10,7 @@ import './SessionHistory.css';
  * Solo visible para admin y supervisor.
  */
 function SessionHistory() {
+  const { puede } = useDocsPermissions();
   const [view, setView] = useState('hourly'); // 'hourly' | 'summary' | 'detail' | 'byDate'
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [summary, setSummary] = useState([]);
@@ -65,6 +67,7 @@ function SessionHistory() {
   };
 
   const handleClearHistory = () => {
+    if (!puede('sesiones.limpiar')) return;
     if (globalThis.confirm('¿Estás seguro de limpiar todo el historial de sesiones? Esta acción no se puede deshacer.')) {
       sessionTimeService.clearHistory();
       loadData();
@@ -740,7 +743,7 @@ function SessionHistory() {
       )}
 
       {/* Botón de limpiar historial - solo admin */}
-      {currentUser?.rol === 'admin' && history.length > 0 && (
+      {puede('sesiones.limpiar') && history.length > 0 && (
         <div className="session-actions">
           <button className="btn-clear-history" onClick={handleClearHistory}>
             🗑️ Limpiar Historial

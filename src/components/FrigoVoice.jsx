@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 /**
  * FrigoVoice.jsx - Chatbot de voz e IA para trazabilidad
  *
@@ -18,7 +19,7 @@ import {
 import authService from '../services/authService';
 import {
   enviarMensajeAdmin, listarMensajes, responderMensaje, cambiarEstado,
-  contarPendientes, esAdminDeMensajes, ESTADOS_MENSAJE,
+  contarPendientes, ESTADOS_MENSAJE,
   esParaMi, hayDestinatarioPorDefecto, listarRutas, guardarRuta,
   DESTINATARIO_POR_DEFECTO,
   contarRespuestasNuevas,
@@ -68,7 +69,8 @@ export default function FrigoVoice() {
   const [mode, setMode] = useState(MODES.AGENT);
 
   // ✉️ Canal "Mensaje a ADMIN": los mensajes se guardan como tickets.
-  const esAdmin = esAdminDeMensajes();
+  const { puede } = useDocsPermissions();
+  const esAdmin = puede('mensajes.responder');
   const [msgAsunto, setMsgAsunto] = useState('');
   const [msgTexto, setMsgTexto] = useState('');
   const [msgEnviando, setMsgEnviando] = useState(false);

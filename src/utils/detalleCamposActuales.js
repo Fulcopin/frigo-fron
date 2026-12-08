@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from '../services/docsPermissions';
 /**
  * 📋 Campos ACTUALES de una columna "Detalle en ventana".
  *

@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -13,6 +14,7 @@ const FRECUENCIAS = ['Diaria', 'Semanal', 'Quincenal', 'Mensual', 'Trimestral', 
  * Reemplaza el cuadro que Calidad llevaba en Excel.
  */
 export default function Cumplimiento() {
+  const { puede } = useDocsPermissions();
   const navigate = useNavigate();
   const hoy = useMemo(() => new Date(), []);
   const haceUnaSemana = useMemo(() => new Date(Date.now() - 6 * 86400000), []);
@@ -49,6 +51,7 @@ export default function Cumplimiento() {
 
   /** Archivo de Excel (.xlsx): abre directo, sin el asistente de importación. */
   const bajarExcel = async () => {
+    if (!puede('cumplimiento.exportar')) return;
     if (!cuadro) return;
     setBajando(true);
     try {
@@ -105,7 +108,7 @@ export default function Cumplimiento() {
           Solo lo que falta
         </label>
         <button type="button" onClick={cargar} disabled={cargando}>{cargando ? 'Cargando…' : '🔄 Actualizar'}</button>
-        <button type="button" className="cmp-excel" onClick={bajarExcel} disabled={!cuadro || bajando}>
+        <button type="button" className="cmp-excel" onClick={bajarExcel} disabled={!cuadro || bajando || !puede('cumplimiento.exportar')}>
           {bajando ? 'Generando…' : '⬇️ Excel'}
         </button>
       </div>

@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import React, { useState, useEffect } from 'react';
 import './MassBalanceForm.css';
 import { getLotes } from '../hooks/useLoteStore';
@@ -292,6 +293,7 @@ function TrazabilidadManual() {
 // COMPONENTE PRINCIPAL
 // ─────────────────────────────────────────────────────────────────────────────
 export default function MassBalanceForm() {
+  const { puede } = useDocsPermissions();
   const [activeTab, setActiveTab] = useState('estandar');
 
   // ── Cabecera ──
@@ -370,7 +372,9 @@ export default function MassBalanceForm() {
   const removeRow = (setter, idx) => setter(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev);
 
   // ── Print ──
-  const handlePrint = () => globalThis.print();
+  const handlePrint = () => {
+    if (puede('balance.exportar')) globalThis.print();
+  };
 
   // ── JSX ──────────────────────────────────────────────────────────────────
   return (
@@ -400,7 +404,7 @@ export default function MassBalanceForm() {
           {/* Barra de acciones */}
           <div className="mbf-toolbar no-print">
             <h2 className="mbf-toolbar-title">⚖️ Balance de Masas — Trazabilidad Pescado</h2>
-            <button className="mbf-btn-print" onClick={handlePrint}>🖨️ Imprimir / Exportar PDF</button>
+            <button className="mbf-btn-print" hidden={!puede('balance.exportar')} onClick={handlePrint}>🖨️ Imprimir / Exportar PDF</button>
           </div>
 
       {/* ══════════ PRINT AREA ══════════ */}

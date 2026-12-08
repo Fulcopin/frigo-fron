@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch, puede } from './docsPermissions';
 /**
  * mensajesAdminService.js
  * ─────────────────────────────────────────────────────────────────────────────
@@ -25,8 +26,7 @@ function remitente() {
 
 /** ¿Este usuario es el administrador que recibe y contesta los mensajes? */
 export function esAdminDeMensajes() {
-  const u = authService.getCurrentUser();
-  return u?.rol === 'admin';
+  return puede('mensajes.responder');
 }
 
 /** Lee el mensaje de error real que devolvió el backend. */

@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from '../services/docsPermissions';
 /**
  * 🏭 RECORRIDO PRODUCTIVO — configuración y lectura de datos
  * ---------------------------------------------------------------------------

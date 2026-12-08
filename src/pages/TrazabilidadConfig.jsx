@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import authService from '../services/authService';
 import { agentQuery, mcpListarTemplates } from '../services/aiService';
@@ -135,7 +137,8 @@ const defaultDetalleForm = () => ({
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function TrazabilidadConfig() {
   const currentUser = authService.getCurrentUser();
-  const isAdmin = currentUser?.rol === 'admin' || currentUser?.rol === 'supervisor';
+  const { puede } = useDocsPermissions();
+  const isAdmin = puede('trazabilidad.editar');
 
   // Data state
   const [formatos, setFormatos] = useState([]);
@@ -629,6 +632,7 @@ export default function TrazabilidadConfig() {
   });
 
   const exportarPDFFecha = async () => {
+    if (!puede('trazabilidad.exportar')) return;
     if (fechaChecked.size === 0) return;
     setFechaPdfLoading(true);
     const ids = sortedFechaResults.filter(f => fechaChecked.has(f.formID)).map(f => f.formID);
@@ -707,6 +711,7 @@ export default function TrazabilidadConfig() {
   });
 
   const exportarPDFSeleccionados = async () => {
+    if (!puede('trazabilidad.exportar')) return;
     if (loteChecked.size === 0) return;
     setPdfLoading(true);
     const ids = sortedLoteResults

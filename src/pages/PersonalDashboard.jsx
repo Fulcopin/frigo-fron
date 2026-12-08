@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import personalService from '../services/personalService';
@@ -38,6 +39,7 @@ const ESTANDAR_VACIO = {
 };
 
 export default function PersonalDashboard() {
+  const { puede } = useDocsPermissions();
   const [filters, setFilters] = useState({ desde: haceDias(30), hasta: hoy(), templateId: '', proceso: '' });
   const [registros, setRegistros] = useState([]);
   const [formularios, setFormularios] = useState([]);
@@ -168,6 +170,7 @@ export default function PersonalDashboard() {
   // Va después de buscarFormulario a propósito: mantener las declaraciones en
   // orden de uso evita sorpresas cuando algo pase a un array de dependencias.
   const exportarExcel = async () => {
+    if (!puede('personal.exportar')) return;
     try {
       setExportando(true);
       setError('');
@@ -450,7 +453,7 @@ export default function PersonalDashboard() {
 
             <button
               className="pd-btn"
-              onClick={exportarExcel}
+              hidden={!puede('personal.exportar')} onClick={exportarExcel}
               disabled={exportando || registros.length === 0}
             >
               {exportando ? 'Generando…' : '📥 Descargar Excel'}

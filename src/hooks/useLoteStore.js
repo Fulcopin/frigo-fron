@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from '../services/docsPermissions';
 /**
  * useLoteStore.js
  * Inventario de lotes de trazabilidad — API backend (SQL Server)

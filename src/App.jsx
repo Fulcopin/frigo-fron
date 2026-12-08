@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react"
+﻿import { useState, useEffect } from "react"
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate, Navigate } from "react-router-dom"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
 import Login from "./pages/Login"
 import ProtectedRoute from "./components/ProtectedRoute"
-import RoleBasedRoute from "./components/RoleBasedRoute"
+import DocsSession from "./components/DocsSession"
+import { useDocsPermissions } from "./services/docsPermissions"
 import UserInfo from "./components/UserInfo"
 import SessionTimer from "./components/SessionTimer"
 import ErrorBoundary from "./components/ErrorBoundary"
@@ -49,11 +50,18 @@ import { sincronizarActividades } from './utils/actividadesProceso';
 import { API_BASE_URL } from './apiConfig';
 import NovedadesBoton from './components/NovedadesBoton';
 
+function VozDocs() {
+  const { isAuthenticated } = useAuth();
+  const { puede } = useDocsPermissions();
+  return isAuthenticated() && puede('voz.usar') ? <FrigoVoice /> : null;
+}
+
 function Navigation() {
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { logout, isAuthenticated } = useAuth()
   const navigate = useNavigate()
+  const { puede } = useDocsPermissions()
   
   const currentUser = authService.getCurrentUser()
   const userRole = currentUser?.rol || ''
@@ -74,48 +82,45 @@ function Navigation() {
     return null
   }
 
-  const isAdminOrSupervisor = userRole === 'admin' || userRole === 'supervisor'
-  // Costos entra a Indicadores de Personal para ver el aviso de borradores.
-  const puedeVerBorradores = isAdminOrSupervisor || userRole === 'costos'
 
   const navLinks = [
-    { to: "/", icon: "🏠", label: "Inicio", show: true },
-    { to: "/novedades", icon: "📢", label: "Novedades", show: true },
-    { to: "/cumplimiento", icon: "📋", label: "Control de cumplimiento", show: isAdminOrSupervisor },
-    { to: "/actividades", icon: "🏭", label: "Actividades de proceso", show: isAdminOrSupervisor },
-    { to: "/recorrido-productivo", icon: "🧭", label: "Recorrido productivo", show: true },
-    { to: "/fill-form", icon: "📝", label: "Llenar Formulario", show: true },
-      { to: "/my-drafts", icon: "📋", label: "Mis Borradores", show: true },
-    { to: "/view-forms", icon: "👁️", label: "Ver Formularios", show: true },
-    { divider: true, label: "Plantillas", show: isAdminOrSupervisor },
-    { to: "/create-template", icon: "➕", label: "Crear Plantilla", show: isAdminOrSupervisor },
-    { to: "/manage-templates", icon: "⚙️", label: "Administrar Plantillas", show: isAdminOrSupervisor },
+    { to: "/", icon: "🏠", label: "Inicio", show: puede('inicio.ver') },
+    { to: "/novedades", icon: "📢", label: "Novedades", show: puede('novedades.ver') },
+    { to: "/cumplimiento", icon: "📋", label: "Control de cumplimiento", show: puede('cumplimiento.ver') },
+    { to: "/actividades", icon: "🏭", label: "Actividades de proceso", show: puede('actividades.ver') },
+    { to: "/recorrido-productivo", icon: "🧭", label: "Recorrido productivo", show: puede('recorrido.ver') },
+    { to: "/fill-form", icon: "📝", label: "Llenar Formulario", show: puede('formularios.llenar') },
+      { to: "/my-drafts", icon: "📋", label: "Mis Borradores", show: puede('borradores.ver') },
+    { to: "/view-forms", icon: "👁️", label: "Ver Formularios", show: puede('formularios.ver') },
+    { divider: true, label: "Plantillas", show: puede('plantillas.ver') || puede('plantillas.crear') },
+    { to: "/create-template", icon: "➕", label: "Crear Plantilla", show: puede('plantillas.crear') },
+    { to: "/manage-templates", icon: "⚙️", label: "Administrar Plantillas", show: puede('plantillas.ver') },
     { divider: true, label: "Firmas", show: true },
-    { to: "/signatures", icon: "✍️", label: "Firmas Pendientes", show: true },
-    { to: "/audit-signatures", icon: "📑", label: "Auditoría de Fechas", show: isAdminOrSupervisor },
+    { to: "/signatures", icon: "✍️", label: "Firmas Pendientes", show: puede('firmas.ver') },
+    { to: "/audit-signatures", icon: "📑", label: "Auditoría de Fechas", show: puede('firmas.auditoria') },
     { to: "/signatures?tab=timing", icon: "⏱️", label: "Tiempos y Rechazos", show: false }, // Oculto por solicitud
-    { to: "/my-signature", icon: "🖊️", label: "Mi Firma", show: true },
-      { divider: true, label: "Administración", show: isAdminOrSupervisor },
-    { to: "/dashboard-erp", icon: "📊", label: "Descargar Datos", show: isAdminOrSupervisor },
-    { to: "/resumen-lotes", icon: "📦", label: "Resumen de Lotes", show: isAdminOrSupervisor },
-    { to: "/alerts", icon: "🔔", label: "Alertas", show: isAdminOrSupervisor },
-    { to: "/consumptions", icon: "📊", label: "Consumos", show: isAdminOrSupervisor },
-    { to: "/indicadores", icon: "📈", label: "Indicadores", show: isAdminOrSupervisor },
+    { to: "/my-signature", icon: "🖊️", label: "Mi Firma", show: puede('firmas.personal') },
+      { divider: true, label: "Administración", show: ['erp.ver', 'lotes.resumen_menu', 'alertas.ver', 'consumos.ver', 'indicadores.ver'].some(puede) },
+    { to: "/dashboard-erp", icon: "📊", label: "Descargar Datos", show: puede('erp.ver') },
+    { to: "/resumen-lotes", icon: "📦", label: "Resumen de Lotes", show: puede('lotes.resumen') && puede('lotes.resumen_menu') },
+    { to: "/alerts", icon: "🔔", label: "Alertas", show: puede('alertas.ver') },
+    { to: "/consumptions", icon: "📊", label: "Consumos", show: puede('consumos.ver') },
+    { to: "/indicadores", icon: "📈", label: "Indicadores", show: puede('indicadores.ver') },
     { to: "/session-history", icon: "⏱️", label: "Tiempos", show: false }, // Oculto por solicitud
     { divider: true, label: "Documentos", show: true },
-    { to: "/document-registry", icon: "📄", label: "Lista de Documentos", show: true },
-    { to: "/seed-bpm-templates", icon: "🧤", label: "Crear Plantillas BPM", show: isAdminOrSupervisor },
+    { to: "/document-registry", icon: "📄", label: "Lista de Documentos", show: puede('documentos.ver') },
+    { to: "/seed-bpm-templates", icon: "🧤", label: "Crear Plantillas BPM", show: puede('plantillas.bpm') },
     { divider: true, label: "Trazabilidad", show: true },
     { to: "/trazabilidad", icon: "🔍", label: "Consultar Trazabilidad", show: false }, // Oculto en sidebar, accesible en Home
-    { to: "/trazabilidad-config", icon: "🔗", label: "Config. Trazabilidad", show: isAdminOrSupervisor },
-    { to: "/mass-balance", icon: "⚖️", label: "Balance de Masas", show: true },
-    { to: "/lotes-inventario", icon: "📦", label: "Inventario de Lotes", show: true },
-    { to: "/kardex", icon: "📒", label: "Kardex y Costos", show: true },
-    { to: "/clasificacion-produccion", icon: "🏷️", label: "Clasificación Producción", show: true },
-    { to: "/production-plan", icon: "📊", label: "Comparativo Plan", show: true },
+    { to: "/trazabilidad-config", icon: "🔗", label: "Config. Trazabilidad", show: puede('trazabilidad.configurar') },
+    { to: "/mass-balance", icon: "⚖️", label: "Balance de Masas", show: puede('balance.ver') },
+    { to: "/lotes-inventario", icon: "📦", label: "Inventario de Lotes", show: puede('lotes.ver') },
+    { to: "/kardex", icon: "📒", label: "Kardex y Costos", show: puede('costos.ver') },
+    { to: "/clasificacion-produccion", icon: "🏷️", label: "Clasificación Producción", show: puede('clasificacion.ver') },
+    { to: "/production-plan", icon: "📊", label: "Comparativo Plan", show: puede('plan.ver') },
     { divider: true, label: "Personal", show: true },
-    { to: "/registro-personal", icon: "👥", label: "Registro de Personal", show: true },
-    { to: "/personal-indicadores", icon: "📈", label: "Indicadores de Personal", show: puedeVerBorradores },
+    { to: "/registro-personal", icon: "👥", label: "Registro de Personal", show: puede('personal.ver') },
+    { to: "/personal-indicadores", icon: "📈", label: "Indicadores de Personal", show: puede('personal.indicadores') },
   ]
 
   return (
@@ -147,21 +152,21 @@ function Navigation() {
           <span className="topbar-page">{getPageName(location.pathname)}</span>
         </div>
         <div className="topbar-right">
-          <button 
+          {puede('inicio.ver') && <button
             onClick={() => navigate('/')} 
             style={{ background: '#3b82f6', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px', marginRight: '10px', display: 'flex', alignItems: 'center', gap: '5px' }}
             title="Ir al Inicio"
           >
             🏠 Inicio
-          </button>
-          <button 
+          </button>}
+          {puede('trazabilidad.ver') && <button
             onClick={() => navigate('/trazabilidad')} 
             style={{ background: '#0ea5e9', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px', marginRight: '10px', display: 'flex', alignItems: 'center', gap: '5px' }}
             title="Buscar Lotes Rápido"
           >
             🔍 Trazabilidad
-          </button>
-          <NovedadesBoton />
+          </button>}
+          {puede('novedades.ver') && <NovedadesBoton />}
           <SessionTimer />
           <UserInfo />
           <button onClick={handleLogout} className="topbar-logout" title="Cerrar sesión">
@@ -274,7 +279,8 @@ function App() {
       <Router>
         <div className="app">
           <Navigation />
-          <FrigoVoice />
+          <DocsSession />
+          <VozDocs />
           <main className="main-content">
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -285,21 +291,21 @@ function App() {
                   están firmados por todos. Reemplaza el Excel de Calidad. */}
               {/* 🏭 Catálogo de actividades: antes estaba dentro del código. */}
               <Route path="/actividades" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="actividades.ver">
                   <ErrorBoundary>
                     <ActividadesProceso />
                   </ErrorBoundary>
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               <Route path="/cumplimiento" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="cumplimiento.ver">
                   <ErrorBoundary>
                     <Cumplimiento />
                   </ErrorBoundary>
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               <Route path="/novedades" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="novedades.ver">
                   <ErrorBoundary>
                     <Novedades />
                   </ErrorBoundary>
@@ -309,23 +315,23 @@ function App() {
               {/* Rutas protegidas */}
               {/* Inicio - Acceso para todos los roles autenticados */}
               <Route path="/" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="inicio.ver">
                   <Home />
                 </ProtectedRoute>
               } />
               
               {/* Crear Plantilla - Solo Admin y Supervisor */}
               <Route path="/create-template" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="plantillas.crear">
                   <CreateTemplate />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* Editar Plantilla - Solo Admin y Supervisor */}
               <Route path="/edit-template/:id" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="plantillas.editar">
                   <EditTemplate />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               {/* Diagnóstico de configuración de inventario - Solo Admin y Supervisor */}
               {/* 📝 Reportar un cambio: cualquiera del equipo puede pedir un
@@ -333,19 +339,19 @@ function App() {
                   que encuentra el problema suele ser el que menos permisos
                   tiene. */}
               <Route path="/reportar-cambio" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="mensajes.crear">
                   <ReportarCambio />
                 </ProtectedRoute>
               } />
 
               <Route path="/diagnostico-plantillas" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="plantillas.diagnostico">
                   <DiagnosticoPlantillas />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               {/* Llenar Formulario - Acceso para todos los roles */}
               <Route path="/fill-form" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="formularios.llenar">
                   <ErrorBoundary>
                     <FillForm />
                   </ErrorBoundary>
@@ -357,14 +363,14 @@ function App() {
 
               {/* Mis Borradores - Acceso para todos los roles */}
               <Route path="/my-drafts" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="borradores.ver">
                   <MyDrafts />
                 </ProtectedRoute>
               } />
               
               {/* Editar Formulario Lleno - Acceso para todos los roles */}
               <Route path="/edit-filled-form/:id" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="formularios.editar">
                   <ErrorBoundary>
                     <EditFilledForm />
                   </ErrorBoundary>
@@ -373,7 +379,7 @@ function App() {
               
               {/* Ver Formularios - Acceso para todos los roles */}
               <Route path="/view-forms" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="formularios.ver">
                   <ErrorBoundary>
                     <ViewForms />
                   </ErrorBoundary>
@@ -382,38 +388,38 @@ function App() {
               
               {/* Administrar Plantillas - Solo Admin y Supervisor */}
               <Route path="/manage-templates" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="plantillas.ver">
                   <ManageTemplates />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* Formularios por Fecha - Solo Admin y Supervisor */}
               <Route path="/daily-forms" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="formularios.diarios">
                   <DailyForms />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* Dashboard ERP - Solo Admin y Supervisor */}
               <Route path="/dashboard-erp" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="erp.ver">
                   <ERPDashboard />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* NUEVAS RUTAS */}
               {/* Gestión de Firmas - Acceso para todos los roles */}
               <Route path="/signatures" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="firmas.ver">
                   <SignatureManagement />
                 </ProtectedRoute>
               } />
               
               {/* Auditoría de Firmas - Solo Admin y Supervisor */}
               <Route path="/audit-signatures" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="firmas.auditoria">
                   <AuditSignatures />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* 🗑️ Catálogo de Firmas: se quitó del menú y del sistema.
@@ -422,35 +428,35 @@ function App() {
               
               {/* Mi Firma Personal - Acceso para todos los roles */}
               <Route path="/my-signature" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="firmas.personal">
                   <MySignature />
                 </ProtectedRoute>
               } />
               
               {/* Gestión de Alertas - Solo Admin y Supervisor */}
               <Route path="/alerts" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="alertas.ver">
                   <AlertManagement />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* Dashboard de Consumos - Solo Admin y Supervisor */}
               <Route path="/consumptions" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="consumos.ver">
                   <ConsumptionDashboard />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
 
               {/* Indicadores - Solo Admin y Supervisor */}
               <Route path="/indicadores" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="indicadores.ver">
                   <Indicadores />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
 
               {/* Registro de Personal - Acceso para todos los roles */}
               <Route path="/registro-personal" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="personal.ver">
                   <ErrorBoundary>
                     <RegistroPersonal />
                   </ErrorBoundary>
@@ -459,49 +465,49 @@ function App() {
 
               {/* Indicadores de Personal - Admin, Supervisor y Costos (aviso de borradores) */}
               <Route path="/personal-indicadores" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor', 'costos']}>
+                <ProtectedRoute permiso="personal.indicadores">
                   <PersonalDashboard />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* Registro de Tiempos - Solo Admin y Supervisor */}
               <Route path="/session-history" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="sesiones.ver">
                   <SessionHistory />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
               
               {/* Lista de Documentos Registrados - Acceso para todos */}
               <Route path="/document-registry" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="documentos.ver">
                   <DocumentRegistry />
                 </ProtectedRoute>
               } />
               
               {/* Crear Plantillas BPM - Solo Admin y Supervisor */}
               <Route path="/seed-bpm-templates" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="plantillas.bpm">
                   <SeedBPMTemplates />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
 
               {/* Consulta de Trazabilidad - Acceso para todos */}
               <Route path="/trazabilidad" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="trazabilidad.ver">
                   <TrazabilidadBusqueda />
                 </ProtectedRoute>
               } />
 
               {/* Configuración de Trazabilidad - Solo Admin y Supervisor */}
               <Route path="/trazabilidad-config" element={
-                <RoleBasedRoute allowedRoles={['admin', 'supervisor']}>
+                <ProtectedRoute permiso="trazabilidad.configurar">
                   <TrazabilidadConfig />
-                </RoleBasedRoute>
+                </ProtectedRoute>
               } />
 
               {/* Balance de Masas - Acceso para todos */}
               <Route path="/mass-balance" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="balance.ver">
                   <MassBalanceForm />
                 </ProtectedRoute>
               } />
@@ -509,7 +515,7 @@ function App() {
               {/* Inventario de Lotes - Acceso para todos */}
               {/* Resumen de lotes: los pesos de todos los formularios, sumados por lote */}
               <Route path="/resumen-lotes" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="lotes.resumen">
                   <ErrorBoundary>
                     <ResumenLotes />
                   </ErrorBoundary>
@@ -517,7 +523,7 @@ function App() {
               } />
 
               <Route path="/lotes-inventario" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="lotes.ver">
                   <ErrorBoundary>
                     <LotesInventario />
                   </ErrorBoundary>
@@ -526,7 +532,7 @@ function App() {
 
               {/* Kardex valorizado de productos - Acceso para todos (editar costos: admin/costos) */}
               <Route path="/kardex" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="costos.ver">
                   <ErrorBoundary>
                     <Kardex />
                   </ErrorBoundary>
@@ -535,7 +541,7 @@ function App() {
 
               {/* Clasificación de Producción (PD-04) - Acceso para todos */}
               <Route path="/clasificacion-produccion" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="clasificacion.ver">
                   <ErrorBoundary>
                     <ClasificacionProduccion />
                   </ErrorBoundary>
@@ -544,7 +550,7 @@ function App() {
 
               {/* Recorrido productivo - etapas del proceso, acceso para todos */}
               <Route path="/recorrido-productivo" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="recorrido.ver">
                   <ErrorBoundary>
                     <RecorridoProductivo />
                   </ErrorBoundary>
@@ -553,7 +559,7 @@ function App() {
 
               {/* Comparativo Plan Producción - Acceso para todos */}
               <Route path="/production-plan" element={
-                <ProtectedRoute>
+                <ProtectedRoute permiso="plan.ver">
                   <ErrorBoundary>
                     <ProductionPlanForm />
                   </ErrorBoundary>

@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from './docsPermissions';
 /**
  * Servicio Local de Conversión de Unidades
  * Versión simplificada SIN integración con Inforbusiness

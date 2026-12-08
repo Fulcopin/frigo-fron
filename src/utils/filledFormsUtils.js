@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from '../services/docsPermissions';
 // Utilidades para manejo seguro de formularios llenados
 import { API_BASE_URL } from "../apiConfig";
 import { alinearClavesConPlantilla, mismoNombreDeColumna, aliasNoEnumerable } from "./nombresColumnas";

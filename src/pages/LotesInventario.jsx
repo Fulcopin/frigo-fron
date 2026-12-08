@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -222,6 +224,7 @@ function KardexLote({ numeroLote }) {
 
 // ── Componente Principal ──────────────────────────────────────────────────────
 export default function LotesInventario() {
+  const { puede } = useDocsPermissions();
   const navigate = useNavigate();
   const [tab, setTab]          = useState('disponibles');
   const [lotes, setLotes]      = useState([]);
@@ -357,6 +360,7 @@ export default function LotesInventario() {
 
   // ── Acciones ──
   const handleConsumir = async (lote) => {
+    if (!puede('lotes.editar')) return;
     if (!globalThis.confirm(`¿Marcar lote ${lote.lote} como consumido?`)) return;
     try {
       await consumirLote(lote.lote);
@@ -366,6 +370,7 @@ export default function LotesInventario() {
     }
   };
   const handleLiberar = async (lote) => {
+    if (!puede('lotes.editar')) return;
     try {
       await liberarLote(lote.id);
       await cargarLotes();
@@ -374,6 +379,7 @@ export default function LotesInventario() {
     }
   };
   const handleEliminar = async (lote) => {
+    if (!puede('lotes.eliminar')) return;
     if (!globalThis.confirm(`¿Eliminar permanentemente el lote ${lote.lote}?`)) return;
     try {
       await deleteLote(lote.id);
@@ -415,6 +421,7 @@ export default function LotesInventario() {
 
   // ── Sincronizar desde formularios ──
   const handleSincronizar = async () => {
+    if (!puede('lotes.editar')) return;
     setSyncing(true);
     setSyncResult(null);
     try {
@@ -430,6 +437,7 @@ export default function LotesInventario() {
 
   // ── Guardar nuevo lote ──
   const handleGuardarNuevo = async () => {
+    if (!puede('lotes.editar')) return;
     if (!nuevo.lote || !nuevo.proceso || !n(nuevo.pesoEntrada)) {
       alert('Completa Lote, Proceso y Peso de Entrada');
       return;

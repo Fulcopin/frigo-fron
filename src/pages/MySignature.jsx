@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from '../services/docsPermissions';
 import React, { useState, useEffect, useRef } from 'react';
 import authService from '../services/authService';
 import { CLOUDINARY_CONFIG } from '../config/cloudinary.config';

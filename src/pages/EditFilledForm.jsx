@@ -1,4 +1,6 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 "use client"
+import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
@@ -69,7 +71,8 @@ function EditFilledForm() {
   const { id } = useParams(); // ID del formulario llenado
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
-  const isAdmin = currentUser?.rol === 'admin';
+  const { puede } = useDocsPermissions();
+  const isAdmin = puede('firmas.corregir');
   
   const [template, setTemplate] = useState(null);
   const [filledForm, setFilledForm] = useState(null);

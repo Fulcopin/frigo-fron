@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   listarActividades, crearActividad, actualizarActividad, darDeBajaActividad,
@@ -12,6 +13,7 @@ import './ActividadesProceso.css';
  * una versión nueva. Acá se administran y quedan guardadas en la base.
  */
 export default function ActividadesProceso() {
+  const { puede } = useDocsPermissions();
   const [actividades, setActividades] = useState([]);
   const [verBajas, setVerBajas] = useState(false);
   const [busqueda, setBusqueda] = useState('');
@@ -45,6 +47,7 @@ export default function ActividadesProceso() {
   }, [actividades, verBajas, busqueda]);
 
   const conMensaje = async (accion, textoOk) => {
+    if (!puede('actividades.editar')) return;
     setError('');
     setAviso('');
     try {
@@ -85,6 +88,7 @@ export default function ActividadesProceso() {
    * las que faltan, con su ámbito de pescado/camarón.
    */
   const restaurarCatalogo = async () => {
+    if (!puede('actividades.editar')) return;
     const existentes = new Set(actividades.map(a => normActividad(a.nombre)));
     const mapa = new Map();
     for (const nombre of SEMILLA_PESCADO) {

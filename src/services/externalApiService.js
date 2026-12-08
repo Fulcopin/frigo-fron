@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from './docsPermissions';
 /**
  * Servicio para interactuar con la API externa de producción
  * Base URL: http://188.40.197.172:8094/api

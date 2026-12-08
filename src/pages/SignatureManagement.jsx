@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import signatureService from '../services/signatureService';
 
@@ -93,7 +95,8 @@ export default function SignatureManagement() {
   const contextRef = useRef(null);
 
   const currentUser = authService.getCurrentUser();
-  const isSGI = currentUser?.rol === 'admin' || currentUser?.rol === 'sgi';
+  const { puede } = useDocsPermissions();
+  const isSGI = puede('firmas.gestionar');
 
   // 🔒 Umbral de horas para bloqueo (configurable por admin en Gestión de Alertas). Fallback 36.
   const [lockThreshold, setLockThreshold] = useState(UMBRAL_BLOQUEO_POR_DEFECTO);
@@ -281,6 +284,7 @@ export default function SignatureManagement() {
 
   // ✅ Habilitar formularios para firma (sobreescribir bloqueo de 36 horas)
   const handleUnlockSelected = async () => {
+    if (!puede('firmas.gestionar')) return;
     if (selectedForms.length === 0) return;
     if (!window.confirm(`¿Estás seguro de habilitar ${selectedForms.length} formulario(s) para que puedan ser firmados omitiendo el bloqueo de ${lockThreshold} horas?`)) {
       return;
@@ -302,6 +306,7 @@ export default function SignatureManagement() {
   // 🙈 Ocultar en masa de la bandeja de pendientes: los seleccionados dejan de
   // aparecer para TODOS los firmantes (queda registrado, no se borra nada).
   const handleHideSelected = async () => {
+    if (!puede('firmas.gestionar')) return;
     if (selectedForms.length === 0) return;
     if (!window.confirm(
       `¿Ocultar ${selectedForms.length} formulario(s) de pendientes de firma?\n\n` +
@@ -492,6 +497,7 @@ export default function SignatureManagement() {
   };
 
   const handleSign = async () => {
+    if (!puede('firmas.firmar')) return;
     if (!signatureImage) {
       alert('Por favor selecciona o dibuja tu firma');
       return;
@@ -592,6 +598,7 @@ export default function SignatureManagement() {
 
   // Confirmar rechazo desde el modal
   const handleRejectConfirm = async () => {
+    if (!puede('firmas.firmar')) return;
     if (!rejectFormId) return;
     const formIdToReject = rejectFormId;
 
@@ -2602,7 +2609,7 @@ export default function SignatureManagement() {
                 Cancelar
               </button>
               <button
-                onClick={handleSign}
+                hidden={!puede('firmas.firmar')} onClick={handleSign}
                 className="btn-primary"
                 disabled={!signatureImage}
               >
@@ -2695,7 +2702,7 @@ export default function SignatureManagement() {
                   Cancelar
                 </button>
                 <button
-                  onClick={handleRejectConfirm}
+                  hidden={!puede('firmas.firmar')} onClick={handleRejectConfirm}
                   style={{
                     padding: '10px 20px',
                     border: 'none',

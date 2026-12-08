@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import authService from '../services/authService';
@@ -57,7 +59,11 @@ export default function DocumentRegistry() {
   const [avisoManual, setAvisoManual] = useState(null);
 
   const currentUser = authService.getCurrentUser();
-  const isAdmin = currentUser?.rol === 'admin' || currentUser?.rol === 'supervisor';
+  const { puede } = useDocsPermissions();
+  const isAdmin = puede('documentos.editar');
+  const puedeCrear = puede('documentos.crear');
+  const puedeEliminar = puede('documentos.eliminar');
+  const accionesManuales = isAdmin || puedeEliminar;
 
   const loadTemplates = useCallback(async () => {
     try {
@@ -166,6 +172,7 @@ export default function DocumentRegistry() {
 
   const guardarNuevo = async (e) => {
     e.preventDefault();
+    if (!puedeCrear) return;
     if (!areaActiva || !nuevoDoc.nombre.trim()) return;
     setGuardando(true);
     setAvisoManual(null);
@@ -182,6 +189,7 @@ export default function DocumentRegistry() {
   };
 
   const guardarEdicion = async () => {
+    if (!isAdmin) return;
     if (!editando) return;
     setGuardando(true);
     setAvisoManual(null);
@@ -235,6 +243,7 @@ export default function DocumentRegistry() {
   }, [displayedTemplates, manuales, copiaControlada, documentLocations, showObsolete]);
 
   const handleExportExcel = async () => {
+    if (!puede('documentos.exportar')) return;
     try {
       await exportarListaMaestraExcel({
         filas: filasParaExcel,
@@ -295,7 +304,7 @@ export default function DocumentRegistry() {
         {areaActiva && !areas.some(a => a.area === areaActiva) && (
           <button className="doc-tab doc-tab--active">🗂️ {areaActiva} <span className="doc-tab__count">0</span></button>
         )}
-        {isAdmin && (
+        {puedeCrear && (
           <button className="doc-tab doc-tab--nueva" onClick={agregarArea} title="Crear una pestaña para un área nueva">
             ➕ Nueva área
           </button>
@@ -343,7 +352,7 @@ export default function DocumentRegistry() {
         )}
 
         <button
-          onClick={handleExportExcel}
+          hidden={!puede('documentos.exportar')} onClick={handleExportExcel}
           className="btn-primary"
           style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
           title="Descarga la lista maestra COMPLETA (sistema + áreas) con el encabezado del formato"
@@ -478,7 +487,7 @@ export default function DocumentRegistry() {
                   <th className="col-date">Fecha</th>
                   <th className="col-copia">Copia Controlada</th>
                   <th className="col-location">Ubicación donde está</th>
-                  {isAdmin && <th className="col-actions">Acciones</th>}
+                  {accionesManuales && <th className="col-actions">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -545,8 +554,8 @@ export default function DocumentRegistry() {
                               </div>
                             ) : (
                               <div className="doc-acciones">
-                                <button onClick={() => setEditando({ ...doc })} className="btn-visibility visible-state">✏️ Editar</button>
-                                <button onClick={() => borrar(doc)} className="btn-visibility hidden-state">🗑️</button>
+                                {isAdmin && <button onClick={() => setEditando({ ...doc })} className="btn-visibility visible-state">✏️ Editar</button>}
+                                {puedeEliminar && <button onClick={() => borrar(doc)} className="btn-visibility hidden-state">🗑️</button>}
                               </div>
                             )}
                           </td>
@@ -560,7 +569,7 @@ export default function DocumentRegistry() {
           </div>
 
           {/* Alta de documentos: es lo que permite digitalizar la lista en papel */}
-          {isAdmin && (
+          {puedeCrear && (
             <form className="doc-alta" onSubmit={guardarNuevo}>
               <strong className="doc-alta__titulo">➕ Agregar documento a {areaActiva}</strong>
               <div className="doc-alta__campos">

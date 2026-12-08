@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import * as XLSX from 'xlsx';
 import { filasParaExcel } from '../utils/numeroParaExcel';
@@ -70,6 +72,7 @@ const valorDelEncabezado = (hdr, regex) => {
 };
 
 const ResumenLotes = () => {
+  const { puede } = useDocsPermissions();
   const [templates, setTemplates] = useState([]);
   const [registros, setRegistros] = useState([]);   // una entrada por peso anotado
   const [loading, setLoading]     = useState(false);
@@ -290,6 +293,7 @@ const ResumenLotes = () => {
 
   // ── Excel: una pestaña con el resumen y otra con el detalle ───────────────
   const descargarExcel = () => {
+    if (!puede('lotes.exportar')) return;
     const wb = XLSX.utils.book_new();
 
     const resumen = porLote.map(g => ({
@@ -402,7 +406,7 @@ const ResumenLotes = () => {
         </button>
         <button
           className="rl-btn-excel"
-          onClick={descargarExcel}
+          hidden={!puede('lotes.exportar')} onClick={descargarExcel}
           disabled={registros.length === 0}
           title="Baja el resumen por lote y el detalle de cada peso"
         >

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NovedadTarjeta from './NovedadTarjeta';
-import { listarVigentes, marcarLeidas, puedePublicar, alCambiar } from '../services/novedadesService';
+import { listarVigentes, marcarLeidas, alCambiar } from '../services/novedadesService';
 import '../pages/Novedades.css';
+import { useDocsPermissions } from '../services/docsPermissions';
 
 const MAXIMO = 3;
 
@@ -13,7 +14,8 @@ const MAXIMO = 3;
  */
 export default function NovedadesInicio() {
   const navigate = useNavigate();
-  const esAdmin = puedePublicar();
+  const { puede } = useDocsPermissions();
+  const esAdmin = puede('novedades.publicar');
   const [novedades, setNovedades] = useState([]);
   const [cargado, setCargado] = useState(false);
   // Las que eran nuevas al entrar siguen marcadas "NUEVA" durante esta visita,

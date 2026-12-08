@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import { useState, useEffect } from 'react';
 import authService from '../services/authService';
 import { fetchUsers, findUserByName } from '../services/userService';
@@ -52,7 +54,8 @@ export default function AlertManagement() {
   const [triggeringSummary, setTriggeringSummary] = useState(false);
 
   const currentUser = authService.getCurrentUser();
-  const isSGI = currentUser?.rol === 'admin' || currentUser?.rol === 'sgi' || currentUser?.rol === 'supervisor';
+  const { puede } = useDocsPermissions();
+  const isSGI = puede('alertas.editar');
 
   useEffect(() => {
     loadData();
@@ -304,6 +307,7 @@ export default function AlertManagement() {
 
   /** Manda el resumen de cumplimiento en el momento, con lo ya guardado. */
   const handleEnviarResumenAhora = async () => {
+    if (!puede('alertas.editar')) return;
     setEnviandoResumen(true);
     try {
       const r = await fetch(`${API_BASE_URL}/Cumplimiento/enviar-resumen`, { method: 'POST' });
@@ -318,6 +322,7 @@ export default function AlertManagement() {
   };
 
   const handleSaveConfig = async () => {
+    if (!puede('alertas.editar')) return;
     try {
       // 🔧 Convertir arrays de recipients a JSON string para el backend
       // y solo enviar campos que el backend acepta
@@ -386,6 +391,7 @@ export default function AlertManagement() {
   };
 
   const handleSendTestAlert = async () => {
+    if (!puede('alertas.editar')) return;
     if (!testEmail) {
       alert('Por favor ingresa un email de destino');
       return;
@@ -413,6 +419,7 @@ export default function AlertManagement() {
   };
 
   const handleTriggerConsolidatedSummary = async () => {
+    if (!puede('alertas.editar')) return;
     if (!window.confirm('¿Deseas enviar ahora mismo el correo consolidado de firmas pendientes y formularios no realizados a todos los jefes y usuarios?')) {
       return;
     }

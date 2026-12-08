@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import { useState, useEffect, useMemo } from 'react';
 import ExcelJS from 'exceljs';
 import consumptionService from '../services/consumptionService';
@@ -6,6 +7,7 @@ import { coincideFiltro } from '../utils/filtroColumna';
 import './ConsumptionDashboard.css';
 
 export default function ConsumptionDashboard() {
+  const { puede } = useDocsPermissions();
   const [allSectionsData, setAllSectionsData] = useState(null);
   const [expandedForms, setExpandedForms] = useState({});
   const [expandedSections, setExpandedSections] = useState({});
@@ -150,6 +152,7 @@ export default function ConsumptionDashboard() {
   };
 
   const handleExportSelected = async () => {
+    if (!puede('consumos.exportar')) return;
     if (consolidatedFiltrados.length === 0) {
       alert('⚠️ No hay datos para exportar en este resumen');
       return;
@@ -280,6 +283,7 @@ export default function ConsumptionDashboard() {
   };
 
   const handleExportCsv = () => {
+    if (!puede('consumos.exportar')) return;
     if (consolidatedFiltrados.length === 0) {
       alert('⚠️ No hay datos para exportar en este resumen');
       return;
@@ -474,7 +478,7 @@ export default function ConsumptionDashboard() {
         </div>
         <div className="header-actions">
           <button
-            onClick={handleExportSelected}
+            hidden={!puede('consumos.exportar')} onClick={handleExportSelected}
             disabled={exporting || consolidatedFiltrados.length === 0}
             className="btn-primary"
             style={{
@@ -486,7 +490,7 @@ export default function ConsumptionDashboard() {
             {exporting ? '⏳ Exportando...' : `📥 Exportar a Excel`}
           </button>
           <button
-            onClick={handleExportCsv}
+            hidden={!puede('consumos.exportar')} onClick={handleExportCsv}
             disabled={exporting || consolidatedFiltrados.length === 0}
             className="btn-secondary"
             style={{

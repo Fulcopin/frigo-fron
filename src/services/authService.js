@@ -1,4 +1,4 @@
-// Servicio de autenticación para FishCort
+﻿// Servicio de autenticación para FishCort
 const API_BASE_URL = import.meta.env.VITE_API_EXTERNAL_URL || 'http://188.40.197.172:8094/api'; // API Externa
 
 // ⏳ Cuánto dura la sesión DENTRO de la aplicación.
@@ -36,7 +36,7 @@ class AuthService {
    * @param {string} password - Contraseña
    * @returns {Promise<{success: boolean, user?: object, error?: string}>}
    */
-  async login(username, password) {
+  async login(username, password, cuentaEsperada = null) {
     try {
       console.log('🔍 Intentando login con API externa:', { username });
       
@@ -62,10 +62,13 @@ class AuthService {
 
       // Login exitoso, procesar respuesta
       const apiResponse = await response.json();
-      console.log('✅ Login exitoso, datos de API:', apiResponse);
+      console.log('✅ Login exitoso');
 
       // Extraer datos del usuario
       const apiUser = apiResponse.user;
+      if (cuentaEsperada && (apiUser.id !== cuentaEsperada || this.getCurrentUser()?.id !== cuentaEsperada)) {
+        return { success: false, error: 'Vuelve a identificarte con la cuenta que abrió esta pantalla.' };
+      }
       const apiToken = apiResponse.token;
       const apiExpiration = apiResponse.expiration;
 
