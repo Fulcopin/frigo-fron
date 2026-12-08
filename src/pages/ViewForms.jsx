@@ -1,4 +1,6 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 "use client"
+import { docsFetch as fetch } from '../services/docsPermissions';
 
 import React, { useState, useEffect } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
@@ -298,8 +300,13 @@ function ViewForms() {
   
   // 🔐 Usuario actual y permisos
   const currentUser = authService.getCurrentUser();
-  const canEdit   = currentUser?.rol === 'admin' || currentUser?.rol === 'supervisor';
-  const canDelete = currentUser?.rol === 'admin';
+  const { modo, puede } = useDocsPermissions();
+  const canEdit = puede('formularios.editar_lista') && puede('formularios.editar');
+  const canDuplicate = puede('formularios.duplicar');
+  const canQuickEdit = puede('formularios.editar_rapido');
+  const canExport = puede('formularios.exportar');
+  const canEmail = puede('formularios.enviar');
+  const canDelete = puede('formularios.eliminar');
 
   // 🎯 NUEVO: Obtener formId pre-seleccionado desde el state de navegación
   const preSelectedFormId = location.state?.viewFormId;
@@ -317,7 +324,7 @@ function ViewForms() {
   const [cambiosIdx, setCambiosIdx] = useState(new Map())
   const [cambiosTandas, setCambiosTandas] = useState([])
   const [verPanelCambios, setVerPanelCambios] = useState(false)
-  const puedeVerCambios = authService.puedeVerCambios()
+  const puedeVerCambios = puede('formularios.cambios')
   const [filterTemplate, setFilterTemplate] = useState("")
   const [searchCode, setSearchCode] = useState("") // 🔍 Búsqueda por texto (código o nombre)
   
@@ -372,7 +379,7 @@ function ViewForms() {
    * cambiar la fecha de un registro firmado tiene que quedar asentado.
    */
   const guardarVistaRapida = async () => {
-    if (!previewForm) return;
+    if (!previewForm || !canQuickEdit) return;
 
     const cambios = Object.entries(previewEdits).filter(
       ([k, v]) => String(previewForm.headerData?.[k] ?? '') !== String(v ?? '')
@@ -391,7 +398,7 @@ function ViewForms() {
       setPreviewGuardando(true);
       const nuevoHeader = { ...(previewForm.headerData || {}), ...previewEdits };
 
-      const resp = await fetch(`${API_URL_FILLED_FORMS}/${previewForm.formID}/autosave`, {
+      const resp = await fetch(`${API_URL_FILLED_FORMS}/${previewForm.formID}/${modo === 'Enforce' ? 'vista-rapida' : 'autosave'}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -551,7 +558,7 @@ function ViewForms() {
 
   // 📋 Duplicar/Copiar formulario como uno nuevo
   const duplicateForm = async (form) => {
-    if (!window.confirm('¿Deseas crear una copia de este formulario?')) return;
+    if (!canDuplicate || !window.confirm('¿Deseas crear una copia de este formulario?')) return;
     try {
       // Obtener datos completos del formulario
       const response = await fetch(`${API_URL_FILLED_FORMS}/${form.formID}`);
@@ -571,7 +578,7 @@ function ViewForms() {
         area: data.area || '',
       };
 
-      const createResponse = await fetch(API_URL_FILLED_FORMS, {
+      const createResponse = await fetch(modo === 'Enforce' ? `${API_URL_FILLED_FORMS}/${form.formID}/duplicar` : API_URL_FILLED_FORMS, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -736,7 +743,8 @@ function ViewForms() {
 
   const printForm = () => window.print();
   
-  const exportToJSON = (form) => { 
+  const exportToJSON = (form) => {
+    if (!canExport) return;
     const dataStr = JSON.stringify(form, null, 2); 
     const dataBlob = new Blob([dataStr], { type: "application/json" }); 
     const url = URL.createObjectURL(dataBlob); 
@@ -748,6 +756,7 @@ function ViewForms() {
 
   // NUEVO: Exportar a PDF usando endpoint /with-template
   const handleExportPDF = async (form) => {
+    if (!canExport) return;
     try {
       console.log('📄 Exportando formulario a PDF...', form);
       
@@ -810,6 +819,7 @@ function ViewForms() {
 
   // NUEVO: Exportar a Excel usando endpoint /with-template
   const handleExportExcel = async (form) => {
+    if (!canExport) return;
     try {
       console.log('📊 Exportando formulario a Excel...', form);
       
@@ -865,6 +875,7 @@ function ViewForms() {
 
   // 📧 NUEVO: Enviar formulario por correo electrónico
   const openEmailModal = (form) => {
+    if (!canEmail) return;
     setEmailFormTarget(form);
     // 🆕 Pre-llenar destinatarios con emails de los firmantes
     const firmaEmails = [];
@@ -880,6 +891,7 @@ function ViewForms() {
   };
 
   const handleSendEmail = async () => {
+    if (!canEmail) return;
     if (!emailTo || !emailTo.includes('@')) {
       alert('⚠️ Ingresa un email válido');
       return;
@@ -1152,7 +1164,7 @@ function ViewForms() {
               });
               return (
                 <button
-                  onClick={() => handleExportPDF(selectedForm)}
+                  hidden={!canExport} onClick={() => handleExportPDF(selectedForm)}
                   className="btn-pdf"
                   title={allSigned ? 'Exportar a PDF' : 'Firmas pendientes — el PDF se habilita al completar todas las firmas'}
                   disabled={!allSigned}
@@ -1162,10 +1174,10 @@ function ViewForms() {
                 </button>
               );
             })()}
-            <button onClick={() => handleExportExcel(selectedForm)} className="btn-excel" title="Exportar a Excel">📊 Excel</button>
-            <button onClick={() => openEmailModal(selectedForm)} className="btn-email" title="Enviar por correo">📧 Correo</button>
-            <button onClick={() => exportToJSON(selectedForm)} className="btn-secondary">📥 JSON</button>
-            {canEdit && (
+            {canExport && <button onClick={() => handleExportExcel(selectedForm)} className="btn-excel" title="Exportar a Excel">📊 Excel</button>}
+            {canEmail && <button onClick={() => openEmailModal(selectedForm)} className="btn-email" title="Enviar por correo">📧 Correo</button>}
+            {canExport && <button onClick={() => exportToJSON(selectedForm)} className="btn-secondary">📥 JSON</button>}
+            {canDuplicate && (
               <button onClick={() => duplicateForm(selectedForm)} className="btn-secondary" title="Duplicar formulario">📋 Copiar</button>
             )}
             {canEdit && (
@@ -2378,35 +2390,35 @@ function ViewForms() {
                       ✏️ Editar
                     </button>
                     )}
-                    <button 
+                    {canExport && <button
                       onClick={() => handleExportPDF(form)} 
                       className="btn-pdf"
                       title="Exportar a PDF"
                     >
                       📄 PDF
-                    </button>
-                    <button 
+                    </button>}
+                    {canExport && <button
                       onClick={() => handleExportExcel(form)} 
                       className="btn-excel"
                       title="Exportar a Excel"
                     >
                       📊 Excel
-                    </button>
-                    <button 
+                    </button>}
+                    {canEmail && <button
                       onClick={() => openEmailModal(form)} 
                       className="btn-email"
                       title="Enviar por correo"
                     >
                       📧
-                    </button>
-                    <button 
+                    </button>}
+                    {canExport && <button
                       onClick={() => exportToJSON(form)} 
                       className="btn-export"
                       title="Exportar a JSON"
                     >
                       📥
-                    </button>
-                    {canEdit && (
+                    </button>}
+                    {canDuplicate && (
                     <button 
                       onClick={() => duplicateForm(form)} 
                       className="btn-edit"
@@ -2645,7 +2657,7 @@ function ViewForms() {
                         {cambiado && <span style={{ color: '#b45309', marginLeft: 6 }}>• editado</span>}
                       </strong>
 
-                      {canEdit ? (
+                      {canQuickEdit ? (
                         <input
                           type={esFecha ? 'date' : 'text'}
                           value={esFecha ? String(valorEditado).split('T')[0] : valorEditado}
@@ -2715,7 +2727,7 @@ function ViewForms() {
                 Cancelar
               </button>
 
-              {canEdit && (() => {
+              {canQuickEdit && (() => {
                 const pendientes = Object.entries(previewEdits).filter(
                   ([k, v]) => String(previewForm.headerData?.[k] ?? '') !== String(v ?? '')
                 ).length;

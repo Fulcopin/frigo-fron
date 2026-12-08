@@ -1,4 +1,5 @@
-"use client"
+﻿"use client"
+import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect } from "react"
 import "./CreateTemplate.css"

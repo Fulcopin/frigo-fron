@@ -1,3 +1,4 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 /**
  * Kardex.jsx
  * ─────────────────────────────────────────────────────────────────────────────
@@ -58,7 +59,8 @@ export default function Kardex() {
   const [aviso, setAviso] = useState('');
 
   const usuario = authService.getCurrentUser?.();
-  const puedeEditarCostos = usuario?.rol === 'admin' || usuario?.rol === 'costos';
+  const { puede } = useDocsPermissions();
+  const puedeEditarCostos = puede('costos.editar');
 
   // ── Carga ───────────────────────────────────────────────────────────────
   const cargar = useCallback(async () => {
@@ -198,6 +200,7 @@ export default function Kardex() {
 
   // ── Excel ───────────────────────────────────────────────────────────────
   const exportar = () => {
+    if (!puede('costos.exportar')) return;
     const wb = XLSX.utils.book_new();
     const hoja = (nombre, datos) => {
       if (!datos.length) return;
@@ -285,7 +288,7 @@ export default function Kardex() {
           <button className="kx-btn kx-btn-load" onClick={cargar} disabled={cargando}>
             {cargando ? '⏳' : '🔄'} Cargar
           </button>
-          <button className="kx-btn kx-btn-excel" onClick={exportar} disabled={resumen.length === 0}>
+          <button className="kx-btn kx-btn-excel" hidden={!puede('costos.exportar')} onClick={exportar} disabled={resumen.length === 0}>
             📥 Excel
           </button>
         </div>

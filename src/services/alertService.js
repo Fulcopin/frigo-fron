@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from './docsPermissions';
 // ====================================
 // SERVICIO DE ALERTAS - FRIGOLAB
 // ====================================

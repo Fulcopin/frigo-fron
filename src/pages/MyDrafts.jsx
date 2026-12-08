@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import authService from "../services/authService"
@@ -5,6 +7,7 @@ import authService from "../services/authService"
 const API_URL = import.meta.env.VITE_API_BASE_URL || "https://backend-frigo.onrender.com/api"
 
 function MyDrafts() {
+  const { puede } = useDocsPermissions();
   const navigate = useNavigate()
   const currentUser = authService.getCurrentUser()
   
@@ -42,6 +45,7 @@ function MyDrafts() {
   }, [fetchDrafts])
 
   const handleDelete = async (draftId) => {
+    if (!puede('borradores.eliminar')) return;
     if (!window.confirm("¿Estás seguro de eliminar este borrador?")) return
     try {
       setDeletingId(draftId)
@@ -321,7 +325,7 @@ function MyDrafts() {
                   ▶️ Continuar Llenando
                 </button>
                 <button
-                  onClick={() => handleDelete(draft.draftID)}
+                  hidden={!puede('borradores.eliminar')} onClick={() => handleDelete(draft.draftID)}
                   disabled={deletingId === draft.draftID}
                   style={{
                     ...styles.deleteBtn,

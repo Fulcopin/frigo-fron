@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from '../services/docsPermissions';
 /**
  * bloqueoFirma.js
  * ─────────────────────────────────────────────────────────────────────────────

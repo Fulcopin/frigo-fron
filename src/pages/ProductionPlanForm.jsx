@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import './ProductionPlanForm.css';
 import { API_BASE_URL } from '../apiConfig';
@@ -49,6 +51,7 @@ const n = (v) => Number.parseFloat(v) || 0;
 const safeDiv = (num, den) => (n(den) === 0 ? 0 : n(num) / n(den));
 
 export default function ProductionPlanForm() {
+  const { puede } = useDocsPermissions();
   // 📅 Fecha de HOY en hora LOCAL. `toISOString()` es UTC y en Ecuador (UTC-5),
   // a partir de las 19:00, adelantaba un día: el plan arrancaba en la fecha de
   // MAÑANA y no cruzaba con los formularios del día (todo salía en 0).
@@ -488,6 +491,7 @@ export default function ProductionPlanForm() {
    * está en BD): se arma desde `categories`, así lo recién tipeado sale igual.
    */
   const generarPDF = (exportar, nombre) => {
+    if (!puede('plan.exportar')) return;
     setVerMenuPdf(false);
     try {
       exportar({ fecha, turno, categories });
@@ -1574,11 +1578,11 @@ export default function ProductionPlanForm() {
               <button
                 className="pl-btn pl-btn-print"
                 style={verMenuPdf ? { background: '#4338ca', color: 'white' } : undefined}
-                onClick={() => setVerMenuPdf(v => !v)}
+                hidden={!puede('plan.exportar')} onClick={() => setVerMenuPdf(v => !v)}
               >
                 🖨️ Imprimir / PDF ▾
               </button>
-              {verMenuPdf && (
+              {verMenuPdf && puede('plan.exportar') && (
                 <div className="pl-print-dropdown">
                   <button onClick={() => generarPDF(exportarPlanificacionPDF, 'Planificación')}>
                     📋 <span><strong>Planificación de labores</strong><small>Libras, horas, personal y M.O. estimada</small></span>

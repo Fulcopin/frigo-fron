@@ -1,3 +1,4 @@
+﻿import { docsFetch as fetch } from './docsPermissions';
 import { API_BASE_URL } from '../apiConfig';
 
 /**

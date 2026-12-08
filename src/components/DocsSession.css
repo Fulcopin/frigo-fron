@@ -1,0 +1,25 @@
+﻿.docs-session-dialog::backdrop { background: #15252c88; }
+.docs-session-dialog {
+  background: #fff;
+  color: #172e38;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 1.5rem #172e3844;
+  width: min(90vw, 28rem);
+}
+.docs-session-dialog label, .docs-session-dialog input { display: block; }
+.docs-session-dialog input { width: 100%; margin-bottom: 1rem; padding: 0.5rem; }
+.docs-session-dialog button, .docs-aviso button { margin: 0.25rem 0.25rem 0.25rem 0; }
+.docs-aviso {
+  position: fixed;
+  z-index: 11000;
+  bottom: 1rem;
+  right: 1rem;
+  max-width: min(90vw, 30rem);
+  background: #fff4df;
+  color: #402c08;
+  border: 1px solid #c08b25;
+  border-radius: 0.4rem;
+  padding: 0.75rem;
+}

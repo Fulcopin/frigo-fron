@@ -1,4 +1,4 @@
-/**
+﻿/**
  * urlImagen.js
  * ─────────────────────────────────────────────────────────────────────────────
  * 🖼️ Devuelve la dirección por la que se debe pedir una imagen de formulario.
@@ -47,7 +47,8 @@ export function servidorDeImagenesListo(valor) {
  */
 export async function detectarSoporteImagenes() {
   try {
-    const r = await fetch(`${API_BASE_URL}/Images/diagnostico`, { method: 'GET' });
+    let r = await fetch(`${API_BASE_URL}/Images/soporte`);
+    if (r.status === 404) r = await fetch(`${API_BASE_URL}/Images/diagnostico`);
     servidorListo = r.ok;
   } catch {
     servidorListo = false;

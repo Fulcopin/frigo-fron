@@ -1,7 +1,8 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import NovedadTarjeta from '../components/NovedadTarjeta';
 import {
-  IMPORTANCIAS, puedePublicar, listarVigentes, listarTodas, marcarLeidas,
+  IMPORTANCIAS, listarVigentes, listarTodas, marcarLeidas,
   crearNovedad, actualizarNovedad, eliminarNovedad, lecturasDe, estadoDe,
 } from '../services/novedadesService';
 import './Novedades.css';
@@ -26,7 +27,9 @@ const leerImagenComoDataUrl = (archivo) => new Promise((resolve, reject) => {
  * - Administrador: además publica, edita, archiva, elimina y ve quién leyó cada una.
  */
 export default function Novedades() {
-  const esAdmin = puedePublicar();
+  const { puede } = useDocsPermissions();
+  const esAdmin = puede('novedades.publicar');
+  const puedeVerLecturas = puede('novedades.lecturas');
   // Desde el Inicio el administrador entra directo a publicar (?tab=administrar).
   const [pestana, setPestana] = useState(() =>
     esAdmin && new URLSearchParams(window.location.search).get('tab') === 'administrar'
@@ -343,7 +346,7 @@ export default function Novedades() {
                     estado={estadoDe(n, hoy)}
                     acciones={(
                       <>
-                        <button type="button" onClick={() => verLecturas(n)}>👁️ Leída por {n.lecturas ?? 0}</button>
+                        {puedeVerLecturas && <button type="button" onClick={() => verLecturas(n)}>👁️ Leída por {n.lecturas ?? 0}</button>}
                         <button type="button" onClick={() => editar(n)}>✏️ Editar</button>
                         <button type="button" onClick={() => alternarArchivo(n)}>
                           {n.activa ? '🗄️ Archivar' : '♻️ Reactivar'}

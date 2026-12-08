@@ -1,4 +1,6 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 "use client"
+import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useParams, useNavigate, useLocation } from "react-router-dom"
@@ -283,6 +285,7 @@ const colorDeProceso = (proceso) => {
 };
 
 function FillForm() {
+  const { modo, puede } = useDocsPermissions();
   // Hooks de navegación
   const { id } = useParams(); 
   const navigate = useNavigate();
@@ -1251,6 +1254,7 @@ useEffect(() => {
   }, [id]);
 
   const handleDeleteDraft = async (templateIdToDelete) => {
+    if (!puede('borradores.eliminar')) return;
     if (!templateIdToDelete) {
       alert("No se pudo identificar la plantilla del borrador.");
       return;
@@ -1259,7 +1263,9 @@ useEffect(() => {
     
     try {
       // 1. Obtener tódos los borradores activos en el servidor para encontrar el draftID real
-      const resDrafts = await fetch(`${API_BASE_URL}/FormDrafts`);
+      const username = authService.getCurrentUser()?.username;
+      const ruta = modo === 'Enforce' ? '/my/' + encodeURIComponent(username || '') : '';
+      const resDrafts = await fetch(`${API_BASE_URL}/FormDrafts${ruta}`);
       if (!resDrafts.ok) throw new Error(`Error al obtener borradores: ${resDrafts.status}`);
       
       const draftsData = await resDrafts.json();
@@ -4380,6 +4386,7 @@ useEffect(() => {
    * El conjunto se limita a los autorizados del puesto: un PIN ajeno a esa lista no firma.
    */
   const handleFirmarConPin = async (puesto, nombreFirmante, reemplazoInfo = null, contextoPuesto = null) => {
+    if (!puede('firmas.firmar')) return;
     const pin = (pinInputByPuesto[puesto] || '').trim();
     if (pin.length < 4) {
       alert('⚠️ Ingresa el PIN (mínimo 4 dígitos).');
@@ -6978,6 +6985,7 @@ useEffect(() => {
 
   // --- GUARDADO DE BORRADOR (Base de datos - persiste hasta 7 días) ---
   const handleSaveDraft = async (opciones = {}) => {
+    if (!puede('borradores.guardar')) return;
     // `silencioso` = respaldo automático de cada hora: guarda igual, pero sin
     // avisos, sin cerrar la pestaña y sin tocar lo que el operario está viendo.
     // (Como onClick recibe el evento del botón, el flag queda en false ahí.)
@@ -7428,6 +7436,10 @@ useEffect(() => {
   }, [guardarTrasFecha, headerData]);
 
  const handleSaveForm = async () => {
+    if (!puede(id ? 'formularios.editar' : 'formularios.crear')) {
+      setError('Tu cuenta requiere permiso para guardar este formulario.');
+      return;
+    }
     // 🛡️ Guard contra doble ejecución
     if (isSavingRef.current) {
       console.warn('💾 [SAVE] ⚠️ Ya hay un guardado en curso, ignorando click duplicado');
@@ -8050,9 +8062,10 @@ useEffect(() => {
       }
 
       // �🗑️ Eliminar borrador de BD si existía
-      if (currentDraftId) {
+      if (currentDraftId && puede('borradores.eliminar')) {
         try {
-          await fetch(`${API_BASE_URL}/FormDrafts/${currentDraftId}`, { method: 'DELETE' });
+          const borrado = await fetch(`${API_BASE_URL}/FormDrafts/${currentDraftId}`, { method: 'DELETE' });
+          if (!borrado.ok) throw new Error('No se pudo eliminar el borrador completado.');
           console.log('💾 [SAVE] 🗑️ Borrador eliminado (ID:', currentDraftId, ')');
           setCurrentDraftId(null);
         } catch (draftErr) {
@@ -11721,7 +11734,7 @@ useEffect(() => {
                   </div>
                   {/* SOLO aparece si hay ID (es edición) Y si el usuario es Admin o Supervisor */}
 {/* Botones de estructura: Visibles para Admin/Supervisor siempre */}
-{authService.isAdminOrSupervisor() && (
+{puede('plantillas.editar') && (
   <div className="table-controls-right" style={{ display: 'flex', gap: '10px', marginLeft: 'auto' }}>
     <button 
       type="button"

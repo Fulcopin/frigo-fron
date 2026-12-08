@@ -1,4 +1,6 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
 "use client"
+import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -107,7 +109,8 @@ function ManageTemplates() {
   const currentUser = authService.getCurrentUser();
   
   // 🔒 Solo admin puede eliminar (SGI y tu persona)
-  const canDelete = currentUser?.rol === 'admin';
+  const { puede } = useDocsPermissions();
+  const canDelete = puede('plantillas.eliminar');
 
   useEffect(() => {
     const fetchTemplates = async () => {
@@ -174,6 +177,7 @@ function ManageTemplates() {
   };
 
   const handleConfirmDuplicar = async () => {
+    if (!puede('plantillas.crear')) return;
     if (!duplicarOrigen) return;
     const codigo = duplicarCodigo.trim();
     const nombre = duplicarNombre.trim();
@@ -252,6 +256,7 @@ function ManageTemplates() {
 
   // ========== 🚫 TOGGLE OBSOLETO ==========
   const handleToggleObsolete = async (template) => {
+    if (!puede('plantillas.editar')) return;
     const newValue = !template.isObsolete;
     const action = newValue ? 'marcar como OBSOLETA' : 'reactivar';
     if (!globalThis.confirm(`¿Estás seguro de ${action} la plantilla "${template.nombre}"?${newValue ? '\n\nNo aparecerá en el listado para llenar formularios, pero los registros pasados se mantienen.' : ''}`)) {
@@ -358,6 +363,7 @@ function ManageTemplates() {
   };
 
   const handleAddManualEntry = async () => {
+    if (!puede('plantillas.editar')) return;
     if (!newHistoryFecha.trim() || !newHistoryCambio.trim()) {
       alert('Por favor completa la fecha y el cambio realizado.');
       return;
@@ -430,6 +436,7 @@ function ManageTemplates() {
   };
 
   const handleDeleteManualEntry = async (entryId) => {
+    if (!puede('plantillas.editar')) return;
     if (!globalThis.confirm('¿Eliminar este registro del historial?')) return;
     try {
       const response = await fetch(`${API_URL_TEMPLATES}/changelog/${entryId}`, { method: 'DELETE' });
@@ -462,6 +469,7 @@ function ManageTemplates() {
 
   // ========== 📄 DESCARGAR PLANTILLA VACÍA ==========
   const handleDownloadEmpty = async (template) => {
+    if (!puede('plantillas.exportar')) return;
     try {
       const response = await fetch(`${API_URL_TEMPLATES}/${template.templateID}`);
       if (!response.ok) throw new Error('Error al cargar plantilla');
@@ -654,7 +662,7 @@ function ManageTemplates() {
                 </button>
 
                 <button
-                  onClick={() => handleDownloadEmpty(template)}
+                  hidden={!puede('plantillas.exportar')} onClick={() => handleDownloadEmpty(template)}
                   className="btn-secondary"
                   style={{ background: '#16a34a', color: 'white', border: 'none' }}
                   title="Imprimir formulario en blanco"

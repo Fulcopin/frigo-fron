@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { API_BASE_URL } from '../apiConfig';
 import * as XLSX from 'xlsx';
@@ -261,6 +263,7 @@ const acumularFila = (g, r, cols) => {
 };
 
 const ERPDashboard = () => {
+  const { puede } = useDocsPermissions();
     const [rawForms, setRawForms]     = useState([]);
     const [templates, setTemplates]   = useState([]);
     const [loading, setLoading]       = useState(false);
@@ -1414,6 +1417,7 @@ const ERPDashboard = () => {
     // Exporta exactamente lo que se ve: columnas seleccionadas y, si está
     // activo el modo resumen, solo los totales.
     const downloadExcelVista = () => {
+        if (!puede('erp.exportar')) return;
         const wb = XLSX.utils.book_new();
         let sheet, data;
         // Orden de las columnas del archivo. Se pasa explícito a json_to_sheet:
@@ -1678,6 +1682,7 @@ const ERPDashboard = () => {
 
     /** 📘 Una hoja, encabezados agrupados por bloque (DATOS GENERALES | PRODUCCIÓN | INSUMOS). */
     const downloadExcelAgrupado = async () => {
+        if (!puede('erp.exportar')) return;
         const tabla = tablaParaReporte(false);
         if (tabla.filas.length === 0) { alert('No hay datos en el rango elegido.'); return; }
         await bajarLibro(construirLibroAgrupado(tabla, {
@@ -1688,6 +1693,7 @@ const ERPDashboard = () => {
 
     /** 📑 Una hoja, cada tabla en su propio bloque: sin celdas en blanco. */
     const downloadExcelSecciones = async () => {
+        if (!puede('erp.exportar')) return;
         const tabla = tablaParaReporte(true);
         if (tabla.filas.length === 0) { alert('No hay datos de tablas en el rango elegido.'); return; }
         await bajarLibro(construirLibroPorSecciones(tabla, {
@@ -1697,6 +1703,7 @@ const ERPDashboard = () => {
     };
 
     const downloadExcelPorTablas = () => {
+        if (!puede('erp.exportar')) return;
         const identidad = ['N° REGISTRO', 'FECHA', 'CODIGO', 'PLANTILLA'].filter(c => columns.includes(c));
 
         // Las tablas y sus columnas. Con una plantilla elegida se usan sus
@@ -1760,6 +1767,7 @@ const ERPDashboard = () => {
     };
 
     const downloadExcel = () => {
+        if (!puede('erp.exportar')) return;
         const wb = XLSX.utils.book_new();
 
         // Nombre del archivo
@@ -2461,7 +2469,7 @@ const ERPDashboard = () => {
                     )}
 
                     <button
-                        onClick={downloadExcelVista}
+                        hidden={!puede('erp.exportar')} onClick={downloadExcelVista}
                         className="btn-excel-erp"
                         disabled={rows.length === 0}
                         title="Exporta lo que ves: las columnas seleccionadas, en el orden que armaste (y los totales si el modo resumen está activo)"
@@ -2470,7 +2478,7 @@ const ERPDashboard = () => {
                     </button>
 
                     <button
-                        onClick={downloadExcelAgrupado}
+                        hidden={!puede('erp.exportar')} onClick={downloadExcelAgrupado}
                         className="btn-excel-det"
                         style={{ background: '#1d4ed8' }}
                         disabled={rows.length === 0}
@@ -2480,7 +2488,7 @@ const ERPDashboard = () => {
                     </button>
 
                     <button
-                        onClick={downloadExcelSecciones}
+                        hidden={!puede('erp.exportar')} onClick={downloadExcelSecciones}
                         className="btn-excel-det"
                         style={{ background: '#0f766e' }}
                         disabled={rows.length === 0}
@@ -2490,7 +2498,7 @@ const ERPDashboard = () => {
                     </button>
 
                     <button
-                        onClick={downloadExcelPorTablas}
+                        hidden={!puede('erp.exportar')} onClick={downloadExcelPorTablas}
                         className="btn-excel-det"
                         style={{ background: '#0f766e' }}
                         disabled={rows.length === 0}
@@ -2500,7 +2508,7 @@ const ERPDashboard = () => {
                     </button>
 
                     <button
-                        onClick={downloadExcel}
+                        hidden={!puede('erp.exportar')} onClick={downloadExcel}
                         className="btn-excel-det"
                         disabled={rows.length === 0}
                         title="Exporta el detalle completo, una pestaña por sección del formulario, con las columnas en el orden que armaste"
@@ -2776,7 +2784,7 @@ const ERPDashboard = () => {
                             </button>
                             <button
                                 className="col-panel-export"
-                                onClick={downloadExcelVista}
+                                hidden={!puede('erp.exportar')} onClick={downloadExcelVista}
                                 disabled={rows.length === 0 || (visibleCols && visibleCols.size === 0)}
                             >
                                 📥 Exportar selección
@@ -2884,7 +2892,7 @@ const ERPDashboard = () => {
                             </button>
                             <button
                                 className="col-panel-export"
-                                onClick={downloadExcelVista}
+                                hidden={!puede('erp.exportar')} onClick={downloadExcelVista}
                                 disabled={rows.length === 0 || activeCols.length === 0}
                                 title="Descarga el Excel con las columnas en este orden"
                             >
@@ -3046,7 +3054,7 @@ const ERPDashboard = () => {
                             <button onClick={guardarConfigActual}>💾 Guardar armado</button>
                             <button
                                 className="col-panel-export"
-                                onClick={downloadExcelVista}
+                                hidden={!puede('erp.exportar')} onClick={downloadExcelVista}
                                 disabled={rows.length === 0}
                             >
                                 📥 Descargar
@@ -3132,7 +3140,7 @@ const ERPDashboard = () => {
                         <button onClick={() => toggleAll(true)}>✅ Todas</button>
                         <button onClick={() => toggleAll(false)}>❌ Ninguna</button>
                         <button onClick={toggleSoloNumericas}>🔢 Solo numéricas</button>
-                        <button className="banner-export" onClick={downloadExcelVista}>📥 Exportar selección</button>
+                        <button className="banner-export" hidden={!puede('erp.exportar')} onClick={downloadExcelVista}>📥 Exportar selección</button>
                         <button onClick={() => setModoSeleccion(false)}>✔️ Listo</button>
                     </div>
                 </div>
@@ -3199,7 +3207,7 @@ const ERPDashboard = () => {
                         </button>
                         <button onClick={seleccionarTodas}>✅ Todas ({rows.length})</button>
                         <button onClick={limpiarSeleccion}>❌ Limpiar</button>
-                        <button className="banner-export" onClick={downloadExcelVista}>
+                        <button className="banner-export" hidden={!puede('erp.exportar')} onClick={downloadExcelVista}>
                             📥 {fusionarMarcadas
                                 ? 'Excel del resumen'
                                 : `Excel de las ${filasSeleccionadas.length} filas`}

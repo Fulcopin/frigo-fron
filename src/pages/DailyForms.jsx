@@ -1,3 +1,5 @@
+﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -12,6 +14,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://backend-frigo
 const API_URL_FILLED_FORMS = `${API_BASE_URL}/FilledForms`;
 
 function DailyForms() {
+  const { puede } = useDocsPermissions();
   const navigate = useNavigate();
   
   // Estados principales
@@ -166,6 +169,7 @@ function DailyForms() {
    * Exportar formularios filtrados a Excel
    */
   const exportToExcel = async () => {
+    if (!puede('formularios.exportar')) return;
     if (filteredForms.length === 0) {
       alert('No hay formularios para exportar en esta fecha');
       return;
@@ -668,7 +672,7 @@ function DailyForms() {
             </div>
             <button 
               className="export-btn"
-              onClick={exportToExcel}
+              hidden={!puede('formularios.exportar')} onClick={exportToExcel}
               disabled={loading}
             >
               📊 Exportar a Excel
