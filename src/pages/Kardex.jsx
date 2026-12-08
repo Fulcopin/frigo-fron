@@ -14,7 +14,7 @@
  * igual pero con el valor en blanco y marcado como pendiente.
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { Fragment, useState, useEffect, useMemo, useCallback } from 'react';
 import * as XLSX from 'xlsx';
 import { filasParaExcel } from '../utils/numeroParaExcel';
 import authService from '../services/authService';
@@ -50,6 +50,9 @@ export default function Kardex() {
   const [error, setError] = useState('');
 
   const [productoSel, setProductoSel] = useState('');
+  // 📜 Productos con el detalle desplegado en la pestaña Kardex (se pueden ver
+  // varios a la vez, sin elegir uno por uno en el desplegable).
+  const [abiertos, setAbiertos] = useState(() => new Set());
   const [busqueda, setBusqueda] = useState('');
 
   // Alta de costo
@@ -155,6 +158,31 @@ export default function Kardex() {
   );
 
   const detalle = productoSel ? kardex.get(claveProducto(productoSel)) : null;
+
+  /**
+   * Agrupa los movimientos de un producto POR DÍA con el subtotal de cada día.
+   * Devuelve [{ fecha, movs, entradas, salidas, saldoCierre, valorCierre }].
+   */
+  const porDia = (movs) => {
+    const dias = new Map();
+    (movs || []).forEach(m => {
+      const dia = String(m.fecha || '').slice(0, 10) || 's/f';
+      if (!dias.has(dia)) dias.set(dia, { fecha: dia, movs: [], entradas: 0, salidas: 0, saldoCierre: 0, valorCierre: 0 });
+      const d = dias.get(dia);
+      d.movs.push(m);
+      if (m.tipo === 'entrada') d.entradas += num(m.cantidad);
+      else d.salidas += num(m.cantidad);
+      d.saldoCierre = num(m.saldoAcum);       // el último del día deja el saldo
+      d.valorCierre = num(m.valorAcum);
+    });
+    return [...dias.values()].sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  };
+
+  const alternar = (clave) => setAbiertos(prev => {
+    const copia = new Set(prev);
+    if (copia.has(clave)) copia.delete(clave); else copia.add(clave);
+    return copia;
+  });
 
   // ── Costos ──────────────────────────────────────────────────────────────
   const onGuardarCosto = async (e) => {
@@ -418,78 +446,134 @@ export default function Kardex() {
               </>
             )}
 
-            {/* ═══ KARDEX POR PRODUCTO ═══ */}
+            {/* ═══ KARDEX POR PRODUCTO: todos los productos, con detalle por día ═══ */}
             {tab === 'kardex' && (
               <>
                 <div className="kx-sel">
-                  <label>Producto</label>
-                  <select value={productoSel} onChange={e => setProductoSel(e.target.value)}>
-                    <option value="">— Elige un producto —</option>
-                    {productos.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                  {detalle && (
-                    <span className="kx-sel-info">
-                      {detalle.costo
-                        ? `Costo ${money(detalle.costoUnitario, detalle.moneda)} / ${detalle.costo.unidad}`
-                        : '⚠️ Sin costo cargado — el kardex va solo en libras'}
-                    </span>
-                  )}
+                  <label>Buscar producto</label>
+                  <input
+                    type="text"
+                    value={busqueda}
+                    onChange={e => setBusqueda(e.target.value)}
+                    placeholder="Ej: Swordfish"
+                  />
+                  <button className="kx-link" onClick={() => setAbiertos(new Set(resumen.map(f => f.clave)))}>
+                    Abrir todos
+                  </button>
+                  <button className="kx-link" onClick={() => setAbiertos(new Set())}>
+                    Cerrar todos
+                  </button>
+                  <span className="kx-sel-info">
+                    {resumen.length} producto(s) · tocá un renglón para ver el detalle movimiento a movimiento
+                  </span>
                 </div>
 
-                {!productoSel ? (
-                  <p className="kx-empty">👆 Elige un producto para ver su kardex.</p>
-                ) : !detalle || detalle.movimientos.length === 0 ? (
-                  <p className="kx-empty">📭 Ese producto no tuvo movimientos en el rango elegido.</p>
+                {resumen.length === 0 ? (
+                  <p className="kx-empty">📭 No hay productos en el rango elegido.</p>
                 ) : (
                   <div className="kx-table-wrap">
                     <table className="kx-table">
                       <thead>
                         <tr>
-                          <th>FECHA</th>
-                          <th>TIPO</th>
-                          <th>LOTE</th>
-                          <th className="kx-r">ENTRADA Lb</th>
-                          <th className="kx-r">SALIDA Lb</th>
-                          <th className="kx-r">SALDO Lb</th>
-                          <th className="kx-r">VALOR MOV.</th>
-                          <th className="kx-r">VALOR SALDO</th>
-                          <th>PROCESO</th>
-                          <th>FORM.</th>
+                          <th />
+                          <th>PRODUCTO</th>
+                          <th className="kx-r">ENTRADAS Lb</th>
+                          <th className="kx-r">SALIDAS Lb</th>
+                          <th className="kx-r">SALDO ACTUAL Lb</th>
+                          <th className="kx-r">VALOR INVENTARIO</th>
+                          <th className="kx-r">MOV.</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {detalle.movimientos.map((m, i) => (
-                          <tr key={m.id ?? `${m.fecha}-${i}`}>
-                            <td>{fechaHora(m.fecha)}</td>
-                            <td>
-                              <span className={`kx-tag kx-tag-${m.tipo}`}>
-                                {m.tipo === 'entrada' ? '⬆ entrada' : '⬇ salida'}
-                              </span>
-                            </td>
-                            <td className="kx-lote">{m.lote || '—'}</td>
-                            <td className="kx-r kx-in">{m.tipo === 'entrada' ? `+${lbs(m.cantidad)}` : ''}</td>
-                            <td className="kx-r kx-out">{m.tipo === 'salida' ? `−${lbs(m.cantidad)}` : ''}</td>
-                            <td className="kx-r"><strong>{lbs(m.saldoAcum)}</strong></td>
-                            <td className="kx-r">{detalle.costo ? money(m.valor, detalle.moneda) : '—'}</td>
-                            <td className="kx-r kx-total-cell">
-                              {detalle.costo ? money(m.valorAcum, detalle.moneda) : '—'}
-                            </td>
-                            <td>{m.proceso || '—'}</td>
-                            <td>{m.formId ? `#${m.formId}` : '—'}</td>
-                          </tr>
-                        ))}
+                        {resumen.map(f => {
+                          const abierto = abiertos.has(f.clave);
+                          const perfil = kardex.get(f.clave);
+                          const dias = abierto ? porDia(perfil?.movimientos) : [];
+                          return (
+                            <Fragment key={f.clave}>
+                              <tr
+                                onClick={() => alternar(f.clave)}
+                                style={{ cursor: 'pointer', background: abierto ? '#eff6ff' : undefined }}
+                                title="Ver el detalle de movimientos"
+                              >
+                                <td style={{ width: '22px', color: '#2563eb', fontWeight: 700 }}>{abierto ? '▾' : '▸'}</td>
+                                <td>
+                                  <strong>{f.producto}</strong>
+                                  {!f.tieneCosto && <span style={{ color: '#b45309', fontSize: '0.75rem' }}> · sin costo</span>}
+                                </td>
+                                <td className="kx-r kx-in">+{lbs(f.entradas)}</td>
+                                <td className="kx-r kx-out">−{lbs(f.salidas)}</td>
+                                <td className="kx-r"><strong>{lbs(f.saldoActual)}</strong></td>
+                                <td className="kx-r">{f.tieneCosto ? money(f.valorInventario, f.moneda) : '—'}</td>
+                                <td className="kx-r">{f.movimientos}</td>
+                              </tr>
+
+                              {abierto && (
+                                <tr>
+                                  <td colSpan={7} style={{ background: '#f8fafc', padding: '10px 12px' }}>
+                                    {dias.length === 0 ? (
+                                      <div style={{ color: '#64748b', fontSize: '0.85rem' }}>
+                                        Sin movimientos en el rango (el saldo actual viene del inventario).
+                                      </div>
+                                    ) : (
+                                      <>
+                                        <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', marginBottom: '8px', fontSize: '0.85rem', color: '#334155' }}>
+                                          <span>Período: <strong>+{lbs(perfil?.entradas || 0)}</strong> entró · <strong>−{lbs(perfil?.salidas || 0)}</strong> salió</span>
+                                          <span>Costo: <strong>{perfil?.costo ? `${money(perfil.costoUnitario, perfil.moneda)} / ${perfil.costo.unidad}` : 'sin cargar'}</strong></span>
+                                        </div>
+                                        {dias.map(d => (
+                                          <div key={d.fecha} style={{ marginBottom: '10px', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+                                            <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center', background: '#e0e7ff', padding: '6px 10px', fontSize: '0.82rem', color: '#1e3a8a', fontWeight: 700 }}>
+                                              <span>📅 {d.fecha}</span>
+                                              <span>⬆ +{lbs(d.entradas)}</span>
+                                              <span>⬇ −{lbs(d.salidas)}</span>
+                                              <span>Saldo al cierre: {lbs(d.saldoCierre)}</span>
+                                              {perfil?.costo && <span>{money(d.valorCierre, perfil.moneda)}</span>}
+                                              <span style={{ marginLeft: 'auto', fontWeight: 400 }}>{d.movs.length} movimiento(s)</span>
+                                            </div>
+                                            <table className="kx-table" style={{ margin: 0 }}>
+                                              <thead>
+                                                <tr>
+                                                  <th>HORA</th>
+                                                  <th>TIPO</th>
+                                                  <th>LOTE</th>
+                                                  <th className="kx-r">ENTRADA</th>
+                                                  <th className="kx-r">SALIDA</th>
+                                                  <th className="kx-r">SALDO</th>
+                                                  <th>PROCESO</th>
+                                                  <th>FORM.</th>
+                                                </tr>
+                                              </thead>
+                                              <tbody>
+                                                {d.movs.map((m, i) => (
+                                                  <tr key={m.id ?? `${d.fecha}-${i}`}>
+                                                    <td>{String(m.fecha || '').slice(11, 16) || '—'}</td>
+                                                    <td>
+                                                      <span className={`kx-tag kx-tag-${m.tipo}`}>
+                                                        {m.tipo === 'entrada' ? '⬆ entrada' : '⬇ salida'}
+                                                      </span>
+                                                    </td>
+                                                    <td className="kx-lote">{m.lote || '—'}</td>
+                                                    <td className="kx-r kx-in">{m.tipo === 'entrada' ? `+${lbs(m.cantidad)}` : ''}</td>
+                                                    <td className="kx-r kx-out">{m.tipo === 'salida' ? `−${lbs(m.cantidad)}` : ''}</td>
+                                                    <td className="kx-r">{lbs(m.saldoAcum)}</td>
+                                                    <td>{m.proceso || '—'}</td>
+                                                    <td>{m.formId ? `#${m.formId}` : '—'}</td>
+                                                  </tr>
+                                                ))}
+                                              </tbody>
+                                            </table>
+                                          </div>
+                                        ))}
+                                      </>
+                                    )}
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          );
+                        })}
                       </tbody>
-                      <tfoot>
-                        <tr className="kx-foot">
-                          <td colSpan={3}>TOTAL DEL PERÍODO</td>
-                          <td className="kx-r">+{lbs(detalle.entradas)}</td>
-                          <td className="kx-r">−{lbs(detalle.salidas)}</td>
-                          <td className="kx-r">{lbs(detalle.saldo)}</td>
-                          <td />
-                          <td className="kx-r">{detalle.costo ? money(detalle.valorSaldo, detalle.moneda) : '—'}</td>
-                          <td colSpan={2} />
-                        </tr>
-                      </tfoot>
                     </table>
                   </div>
                 )}
