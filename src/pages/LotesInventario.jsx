@@ -433,9 +433,20 @@ export default function LotesInventario() {
   };
   const handleLiberar = async (lote) => {
     if (!puede('lotes.editar')) return;
+    // ↩ Restablecer: devuelve el lote al disponible CON su peso neto completo.
+    const saldo = Number(String(lote.saldo ?? 0).replace(',', '.')) || 0;
+    const neto = Number(String(lote.pesoNeto ?? 0).replace(',', '.')) || 0;
+    const devuelve = Math.max(0, neto - saldo);
+    const detalle = devuelve > 0
+      ? `Se le devuelven ${devuelve.toFixed(2)} lb (saldo ${saldo.toFixed(2)} → ${neto.toFixed(2)}).`
+      : 'El saldo ya está completo; solo cambia el estado a disponible.';
+    if (!globalThis.confirm(`¿Restablecer el lote ${lote.lote}?\n\n${detalle}`)) return;
     try {
-      await liberarLote(lote.id);
+      const r = await liberarLote(lote.id);
       await cargarLotes();
+      if (r && typeof r.devuelto === 'number' && r.devuelto > 0) {
+        globalThis.alert(`✅ Lote ${lote.lote} restablecido: +${r.devuelto.toFixed(2)} lb devueltas.`);
+      }
     } catch (err) {
       alert('Error: ' + err.message);
     }
