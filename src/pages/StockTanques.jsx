@@ -277,7 +277,8 @@ export default function StockTanques() {
                                 <th>Formulario</th>
                                 <th># Botella</th>
                                 <th>Lote</th>
-                                <th className="st-r">Valor</th>
+                                <th className="st-r">Valor ingreso</th>
+                                <th className="st-r">Inventario actual</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -314,6 +315,11 @@ export default function StockTanques() {
                                         <td>{f.botella || '—'}</td>
                                         <td className="st-arbol-lote">{f.lote || f.loteProveedor || '—'}</td>
                                         <td className="st-r">{lbs(f.peso)}</td>
+                                        <td className={`st-r ${f.saldoActual === 0 ? 'st-saldo-cero' : 'st-saldo'}`}>
+                                          {f.saldoActual === null || f.saldoActual === undefined
+                                            ? '—'
+                                            : <>{lbs(f.saldoActual)} {f.saldoActual === 0 && <span className="st-agotado">agotado</span>}</>}
+                                        </td>
                                       </tr>
                                     ))}
                                   </Fragment>

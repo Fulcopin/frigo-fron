@@ -76,3 +76,6 @@
 .st-seccion { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px 8px 0 0; padding: 7px 10px; font-size: .8rem; font-weight: 800; color: #991b1b; display: flex; justify-content: space-between; align-items: center; }
 .st-seccion-total { font-size: .95rem; }
 .st-consumo-fila { background: #fff1f2 !important; }
+.st-saldo { color: #0f766e; font-weight: 700; }
+.st-saldo-cero { color: #b91c1c; font-weight: 700; }
+.st-agotado { font-size: .7rem; background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
