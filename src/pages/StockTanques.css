@@ -58,3 +58,7 @@
   .st-config-grid { grid-template-columns: 1fr; }
   .st-page { padding: 12px; }
 }
+/* unidad junto al número */
+.st-unidad { font-size: .72rem; font-weight: 600; color: #64748b; margin-left: 2px; }
+.st-vacio-inline { color: #94a3b8; }
+.st-chip-mas { background: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; cursor: help; }

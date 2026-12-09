@@ -161,6 +161,21 @@ export default function StockTanques() {
     }
   };
 
+  /** Chips: muestra los primeros N y resume el resto ("+12 más"). */
+  const Chips = ({ lista, clase = 'st-chip' }) => {
+    const arr = Array.isArray(lista) ? lista : [];
+    if (arr.length === 0) return <span className="st-vacio-inline">—</span>;
+    const MAX = 8;
+    const visibles = arr.slice(0, MAX);
+    const resto = arr.length - visibles.length;
+    return (
+      <div className="st-chips" title={arr.join(', ')}>
+        {visibles.map((x, i) => <span key={`${x}-${i}`} className={clase}>{x}</span>)}
+        {resto > 0 && <span className="st-chip st-chip-mas" title={arr.join(', ')}>+{resto} más</span>}
+      </div>
+    );
+  };
+
   const lbs = (n) => Number(n || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 });
 
   return (
@@ -204,10 +219,10 @@ export default function StockTanques() {
               <tr>
                 <th />
                 <th>Producto</th>
-                <th className="st-r">Total (lb)</th>
+                <th className="st-r">Total</th>
                 <th className="st-r">Botellas</th>
                 <th className="st-r">Lotes</th>
-                <th className="st-r">Umbral (lb)</th>
+                <th className="st-r">Umbral</th>
                 <th>Semáforo</th>
               </tr>
             </thead>
@@ -220,7 +235,9 @@ export default function StockTanques() {
                   <tr key={p.producto} className="st-fila" onClick={() => alternar(p.producto)}>
                     <td className="st-caret">{abierto ? '▾' : '▸'}</td>
                     <td><strong>{p.producto}</strong></td>
-                    <td className="st-r st-peso">{lbs(p.totalLbs)}</td>
+                    <td className="st-r st-peso">
+                      {lbs(p.totalLbs)} <span className="st-unidad">{p.unidad || 'lb'}</span>
+                    </td>
                     <td className="st-r">{p.botellasCount}</td>
                     <td className="st-r">{p.lotesCount}</td>
                     <td className="st-r">
@@ -256,15 +273,9 @@ export default function StockTanques() {
                                 <tr key={d.formId}>
                                   <td>{d.fecha ? new Date(d.fecha).toLocaleDateString('es-ES') : '—'}</td>
                                   <td>#{d.formId}</td>
-                                  <td className="st-r st-peso">{lbs(d.subtotalLbs)}</td>
-                                  <td className="st-chips">
-                                    {(d.botellas || []).length === 0 ? '—'
-                                      : d.botellas.map(b => <span key={b} className="st-chip">{b}</span>)}
-                                  </td>
-                                  <td className="st-chips">
-                                    {(d.lotes || []).length === 0 ? '—'
-                                      : d.lotes.map(l => <span key={l} className="st-chip st-chip-lote">{l}</span>)}
-                                  </td>
+                                  <td className="st-r st-peso">{lbs(d.subtotalLbs)} <span className="st-unidad">{p.unidad || 'lb'}</span></td>
+                                  <td><Chips lista={d.botellas} /></td>
+                                  <td><Chips lista={d.lotes} clase="st-chip st-chip-lote" /></td>
                                 </tr>
                               ))}
                             </tbody>
