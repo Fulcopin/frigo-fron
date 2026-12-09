@@ -12662,19 +12662,29 @@ useEffect(() => {
               // con el inventario ya refrescado, así que a medida que los
               // formularios lo consumen el número baja (y en 0 se marca AGOTADO).
               // Los lotes con saldo van primero, de mayor a menor.
-              // Lo que ESTA fila ya descuenta del lote elegido: se resta del
-              // saldo que se muestra, para que el número vaya bajando mientras
-              // se carga la cantidad (y avise si se pasa).
-              const cantDeEstaFila = cfgTabla?.descuentaInventario
-                ? Number(String(leerCelda(row, cfgTabla.descuentaCantidadCol) ?? '').replace(',', '.'))
-                : NaN;
+              // 🧮 Lo que ESTE FORMULARIO ya descuenta de cada lote (todas las
+              // filas de la tabla, no solo esta): así el saldo que muestra la
+              // lista es el que va a quedar después de guardar, y los lotes que
+              // ya se consumieron en este mismo formulario se ven en 0.
+              const consumidoEnTabla = {};
+              if (cfgTabla?.descuentaInventario && cfgTabla?.descuentaLoteCol && cfgTabla?.descuentaCantidadCol) {
+                (allDataRows || []).forEach(r => {
+                  if (!r || r._deleted) return;
+                  const loteR = String(leerCelda(r, cfgTabla.descuentaLoteCol) ?? '').trim();
+                  const cantR = Number(String(leerCelda(r, cfgTabla.descuentaCantidadCol) ?? '').replace(',', '.'));
+                  if (!loteR || !Number.isFinite(cantR) || cantR <= 0) return;
+                  consumidoEnTabla[loteR] = (consumidoEnTabla[loteR] || 0) + cantR;
+                });
+              }
+              const cantDeEstaFila = NaN;
 
               opciones = opciones
                 .map(o => {
                   const loteInv = o.lote || buscarLote(invLotes, o.value);
                   let saldo = loteInv ? saldoDe(loteInv) : null;
-                  if (saldo !== null && o.value === valorAct && Number.isFinite(cantDeEstaFila) && cantDeEstaFila > 0) {
-                    saldo = saldo - cantDeEstaFila;
+                  if (saldo !== null) {
+                    const yaUsado = consumidoEnTabla[String(o.value).trim()] || 0;
+                    if (yaUsado > 0) saldo = saldo - yaUsado;
                   }
                   const etiqueta = saldo === null
                     ? String(o.value)
