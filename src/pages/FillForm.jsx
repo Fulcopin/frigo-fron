@@ -12686,11 +12686,18 @@ useEffect(() => {
                 .sort((a, b) => {
                   const sa = a.saldo === null ? -1 : a.saldo;
                   const sb = b.saldo === null ? -1 : b.saldo;
-                  if (sa <= 0 && sb > 0) return 1;
-                  if (sb <= 0 && sa > 0) return -1;
                   if (sa !== sb) return sb - sa;
                   return String(a.value).localeCompare(String(b.value));
                 });
+
+              // 🚫 Los lotes AGOTADOS no se ofrecen: si el saldo quedó en 0 no
+              // hay nada que consumir y solo ensucian la lista. Se deja el que ya
+              // está elegido en la celda (para no borrar lo cargado) y, si no
+              // queda ninguno con saldo, se muestra la lista completa.
+              const conSaldo = opciones.filter(o => o.saldo === null || o.saldo > 0);
+              const elegido = opciones.find(o => o.value === valorAct);
+              const filtradas = elegido ? [elegido, ...conSaldo.filter(o => o.value !== valorAct)] : conSaldo;
+              if (filtradas.length > 0) opciones = filtradas;
             }
             // Saldo a mostrar: con origen inventario es el lote elegido; con origen
             // de producción es el lote hijo real que resolvería el descuento.
