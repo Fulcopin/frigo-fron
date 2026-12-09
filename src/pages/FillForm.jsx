@@ -12657,11 +12657,40 @@ useEffect(() => {
                 opciones = [{ value: valorAct, label: valorAct, lote: loteInv }, ...opciones];
               }
 
-              // En esta tabla la lista muestra SOLO EL CÓDIGO del lote: el saldo
-              // ya se ve abajo de la celda ("⚖️ Saldo … Lbs"), así que repetirlo
-              // en cada opción ("21M195033 — 2.000,0 lbs disp.") solo alarga la
-              // lista y estorba para encontrar el código.
-              opciones = opciones.map(o => (o.label === o.value ? o : { ...o, label: o.value }));
+              // 📊 En la lista se ve el CÓDIGO y el SALDO de cada lote, para
+              // elegir de un vistazo el que tiene libras. El saldo se recalcula
+              // con el inventario ya refrescado, así que a medida que los
+              // formularios lo consumen el número baja (y en 0 se marca AGOTADO).
+              // Los lotes con saldo van primero, de mayor a menor.
+              // Lo que ESTA fila ya descuenta del lote elegido: se resta del
+              // saldo que se muestra, para que el número vaya bajando mientras
+              // se carga la cantidad (y avise si se pasa).
+              const cantDeEstaFila = cfgTabla?.descuentaInventario
+                ? Number(String(leerCelda(row, cfgTabla.descuentaCantidadCol) ?? '').replace(',', '.'))
+                : NaN;
+
+              opciones = opciones
+                .map(o => {
+                  const loteInv = o.lote || buscarLote(invLotes, o.value);
+                  let saldo = loteInv ? saldoDe(loteInv) : null;
+                  if (saldo !== null && o.value === valorAct && Number.isFinite(cantDeEstaFila) && cantDeEstaFila > 0) {
+                    saldo = saldo - cantDeEstaFila;
+                  }
+                  const etiqueta = saldo === null
+                    ? String(o.value)
+                    : (saldo > 0
+                        ? `${o.value} — ${saldo.toFixed(1)} lbs`
+                        : `${o.value} — 0 lbs (agotado)`);
+                  return { ...o, label: etiqueta, saldo };
+                })
+                .sort((a, b) => {
+                  const sa = a.saldo === null ? -1 : a.saldo;
+                  const sb = b.saldo === null ? -1 : b.saldo;
+                  if (sa <= 0 && sb > 0) return 1;
+                  if (sb <= 0 && sa > 0) return -1;
+                  if (sa !== sb) return sb - sa;
+                  return String(a.value).localeCompare(String(b.value));
+                });
             }
             // Saldo a mostrar: con origen inventario es el lote elegido; con origen
             // de producción es el lote hijo real que resolvería el descuento.
