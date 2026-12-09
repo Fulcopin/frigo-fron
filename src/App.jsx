@@ -33,6 +33,7 @@ import TrazabilidadBusqueda from "./pages/TrazabilidadBusqueda";
 import MassBalanceForm from "./pages/MassBalanceForm"
 import LotesInventario from "./pages/LotesInventario"
 import Kardex from "./pages/Kardex"
+import StockTanques from "./pages/StockTanques"
 import ClasificacionProduccion from "./pages/ClasificacionProduccion"
 import ResumenLotes from "./pages/ResumenLotes"
 import ProductionPlanForm from "./pages/ProductionPlanForm"
@@ -116,6 +117,7 @@ function Navigation() {
     { to: "/mass-balance", icon: "⚖️", label: "Balance de Masas", show: puede('balance.ver') },
     { to: "/lotes-inventario", icon: "📦", label: "Inventario de Lotes", show: puede('lotes.ver') },
     { to: "/kardex", icon: "📒", label: "Kardex y Costos", show: puede('costos.ver') },
+    { to: "/stock-tanques", icon: "⛽", label: "Stock de Tanques", show: true },
     { to: "/clasificacion-produccion", icon: "🏷️", label: "Clasificación Producción", show: puede('clasificacion.ver') },
     { to: "/production-plan", icon: "📊", label: "Comparativo Plan", show: puede('plan.ver') },
     { divider: true, label: "Personal", show: true },
@@ -254,6 +256,7 @@ function getPageName(pathname) {
     '/mass-balance': 'Balance de Masas',
     '/lotes-inventario': 'Inventario de Lotes',
     '/kardex': 'Kardex y Costos',
+    '/stock-tanques': 'Stock de Tanques (MT-04)',
     '/clasificacion-produccion': 'Clasificación de Producción',
     '/production-plan': 'Comparativo Plan Producción',
     '/registro-personal': 'Registro de Personal',
@@ -535,6 +538,15 @@ function App() {
                 <ProtectedRoute permiso="costos.ver">
                   <ErrorBoundary>
                     <Kardex />
+
+              {/* Stock de Tanques (MT-04) - acceso para todos */}
+              <Route path="/stock-tanques" element={
+                <ProtectedRoute>
+                  <ErrorBoundary>
+                    <StockTanques />
+                  </ErrorBoundary>
+                </ProtectedRoute>
+              } />
                   </ErrorBoundary>
                 </ProtectedRoute>
               } />

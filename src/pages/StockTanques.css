@@ -1,0 +1,60 @@
+/* ⛽ Stock de Tanques (MT-04) */
+.st-page { padding: 18px 22px 40px; }
+
+.st-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.st-head h1 { margin: 0 0 4px; font-size: 1.45rem; color: #0f172a; }
+.st-sub { margin: 0; color: #64748b; font-size: 0.88rem; max-width: 780px; line-height: 1.45; }
+
+.st-btn { padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.st-btn:disabled { opacity: .6; cursor: not-allowed; }
+.st-btn-primario { background: linear-gradient(135deg, #2563eb, #1e40af); border: none; color: #fff; }
+
+.st-error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 12px; border-radius: 8px; font-weight: 600; margin-bottom: 12px; }
+.st-aviso { background: #ecfdf5; border: 1px solid #86efac; color: #166534; padding: 10px 12px; border-radius: 8px; font-weight: 600; margin-bottom: 12px; }
+
+.st-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.st-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.st-kpi-num { font-size: 1.5rem; font-weight: 800; color: #1d4ed8; }
+.st-kpi-lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 700; }
+.st-kpi-alerta { border-color: #fecaca; background: #fff1f2; }
+.st-kpi-alerta .st-kpi-num { color: #b91c1c; }
+
+.st-vacio { color: #64748b; padding: 20px; text-align: center; }
+.st-vacio-sm { color: #64748b; font-size: .85rem; padding: 6px; }
+
+.st-tabla-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: auto; }
+.st-tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.st-tabla thead th { background: #0f4c81; color: #fff; text-align: left; padding: 10px 12px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0; }
+.st-tabla tbody td { padding: 9px 12px; border-bottom: 1px solid #eef2f7; }
+.st-fila { cursor: pointer; }
+.st-fila:hover { background: #f8fafc; }
+.st-caret { color: #2563eb; font-weight: 800; width: 18px; }
+.st-r { text-align: right; }
+.st-peso { font-weight: 800; color: #0f172a; }
+.st-input-umbral { width: 110px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .85rem; text-align: right; }
+
+.st-sem { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.st-sem-ok { background: #dcfce7; color: #166534; }
+.st-sem-atencion { background: #fef9c3; color: #854d0e; }
+.st-sem-bajo { background: #fee2e2; color: #991b1b; }
+.st-sem-sin { background: #f1f5f9; color: #64748b; }
+
+.st-detalle { background: #f8fafc; padding: 12px !important; }
+.st-subtabla { width: 100%; border-collapse: collapse; font-size: .84rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+.st-subtabla thead th { background: #e0e7ff; color: #1e3a8a; text-align: left; padding: 7px 10px; font-size: .75rem; text-transform: uppercase; }
+.st-subtabla tbody td { padding: 7px 10px; border-top: 1px solid #eef2f7; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.st-chip { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 10px; padding: 1px 8px; font-size: .75rem; font-weight: 700; }
+.st-chip-lote { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+
+.st-config { margin-top: 22px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; }
+.st-config h2 { margin: 0 0 6px; font-size: 1.05rem; color: #0f172a; }
+.st-config-grid { display: grid; grid-template-columns: 180px 1fr; gap: 12px 16px; margin: 12px 0; }
+.st-config-grid label { display: flex; flex-direction: column; gap: 5px; font-size: .82rem; font-weight: 700; color: #334155; }
+.st-config-grid input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .9rem; }
+.st-config-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .st-config-grid { grid-template-columns: 1fr; }
+  .st-page { padding: 12px; }
+}
