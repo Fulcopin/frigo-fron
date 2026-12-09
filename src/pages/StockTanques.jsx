@@ -101,6 +101,8 @@ export default function StockTanques() {
 
   const totales = useMemo(() => ({
     lbs: productos.reduce((s, p) => s + Number(p.totalLbs || 0), 0),
+    consumido: productos.reduce((s, p) => s + Number(p.consumido || 0), 0),
+    disponible: productos.reduce((s, p) => s + Number(p.disponible ?? p.totalLbs ?? 0), 0),
     botellas: productos.reduce((s, p) => s + Number(p.botellasCount || 0), 0),
     lotes: productos.reduce((s, p) => s + Number(p.lotesCount || 0), 0),
     bajos: productos.filter(p => {
@@ -182,10 +184,11 @@ export default function StockTanques() {
     <div className="st-page">
       <div className="st-head">
         <div>
-          <h1>⛽ Stock de Tanques (MT-04)</h1>
+          <h1>⛽ Stock de Tanques</h1>
           <p className="st-sub">
-            Lo que entró por el <strong>FOR-MT-04 - Recepción de Tanques de Gas</strong>: total por producto,
-            botellas (# BOTELLA) y lotes, con el detalle de cada formulario.
+            Lo que <strong>entra</strong> por el <strong>FOR-MT-10 · Recepción de Tanques de Gas</strong>
+            menos lo que <strong>sale</strong> por el <strong>FOR-MT-07 · Control de Consumo Diario</strong>:
+            por producto, sus botellas, sus lotes y el detalle de cada formulario.
           </p>
         </div>
         <button className="st-btn" onClick={cargar} disabled={cargando}>
@@ -199,7 +202,9 @@ export default function StockTanques() {
       {/* KPIs */}
       <div className="st-kpis">
         <div className="st-kpi"><span className="st-kpi-num">{productos.length}</span><span className="st-kpi-lbl">Productos</span></div>
-        <div className="st-kpi"><span className="st-kpi-num">{lbs(totales.lbs)}</span><span className="st-kpi-lbl">Libras totales</span></div>
+        <div className="st-kpi"><span className="st-kpi-num">{lbs(totales.lbs)}</span><span className="st-kpi-lbl">Ingresado</span></div>
+        <div className="st-kpi"><span className="st-kpi-num">{lbs(totales.consumido)}</span><span className="st-kpi-lbl">Consumido</span></div>
+        <div className="st-kpi"><span className="st-kpi-num">{lbs(totales.disponible)}</span><span className="st-kpi-lbl">Disponible</span></div>
         <div className="st-kpi"><span className="st-kpi-num">{totales.botellas}</span><span className="st-kpi-lbl">Botellas</span></div>
         <div className="st-kpi"><span className="st-kpi-num">{totales.lotes}</span><span className="st-kpi-lbl">Lotes</span></div>
         <div className={`st-kpi ${totales.bajos > 0 ? 'st-kpi-alerta' : ''}`}>
@@ -219,7 +224,9 @@ export default function StockTanques() {
               <tr>
                 <th />
                 <th>Producto</th>
-                <th className="st-r">Total</th>
+                <th className="st-r">Ingresado</th>
+                <th className="st-r">Consumido</th>
+                <th className="st-r">Disponible</th>
                 <th className="st-r">Botellas</th>
                 <th className="st-r">Lotes</th>
                 <th className="st-r">Umbral</th>
@@ -229,14 +236,18 @@ export default function StockTanques() {
             <tbody>
               {productos.map(p => {
                 const umbral = umbralDe(p.producto);
-                const sem = semaforo(Number(p.totalLbs || 0), umbral);
+                const sem = semaforo(Number(p.disponible ?? p.totalLbs ?? 0), umbral);
                 const abierto = abiertos.has(p.producto);
                 return [
                   <tr key={p.producto} className="st-fila" onClick={() => alternar(p.producto)}>
                     <td className="st-caret">{abierto ? '▾' : '▸'}</td>
                     <td><strong>{p.producto}</strong></td>
-                    <td className="st-r st-peso">
+                    <td className="st-r">
                       {lbs(p.totalLbs)} <span className="st-unidad">{p.unidad || 'lb'}</span>
+                    </td>
+                    <td className="st-r st-consumido">−{lbs(p.consumido || 0)}</td>
+                    <td className="st-r st-peso">
+                      {lbs(p.disponible ?? p.totalLbs)} <span className="st-unidad">{p.unidad || 'lb'}</span>
                     </td>
                     <td className="st-r">{p.botellasCount}</td>
                     <td className="st-r">{p.lotesCount}</td>
@@ -254,7 +265,7 @@ export default function StockTanques() {
                   </tr>,
                   abierto && (
                     <tr key={`${p.producto}-detalle`}>
-                      <td colSpan={7} className="st-detalle">
+                      <td colSpan={9} className="st-detalle">
                         {(p.detallePorFormulario || []).length === 0 ? (
                           <div className="st-vacio-sm">Sin ingresos registrados.</div>
                         ) : (
@@ -310,6 +321,42 @@ export default function StockTanques() {
                               })}
                             </tbody>
                           </table>
+                        )}
+
+                        {/* ⬇ CONSUMOS: lo que salió por el MT-07 */}
+                        {(p.consumosPorFormulario || []).length > 0 && (
+                          <div style={{ marginTop: '14px' }}>
+                            <div className="st-seccion">
+                              ⬇ Consumos — FOR-MT-07 · Control de Consumo Diario
+                              <span className="st-seccion-total">
+                                −{lbs(p.consumido)} {p.unidad || 'lb'}
+                              </span>
+                            </div>
+                            <table className="st-arbol">
+                              <thead>
+                                <tr>
+                                  <th style={{ width: 34 }} />
+                                  <th>Fecha</th>
+                                  <th>Formulario</th>
+                                  <th>Lotes consumidos</th>
+                                  <th className="st-r">Consumo</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(p.consumosPorFormulario || []).map(c => (
+                                  <tr key={`c-${c.formId}`} className="st-arbol-grupo st-consumo-fila">
+                                    <td>▾</td>
+                                    <td>{c.fecha ? new Date(c.fecha).toLocaleDateString('es-ES') : '—'}</td>
+                                    <td>#{c.formId}</td>
+                                    <td className="st-chips">
+                                      {(c.lotes || []).map(l => <span key={l} className="st-chip st-chip-lote">{l}</span>)}
+                                    </td>
+                                    <td className="st-r st-consumido">−{lbs(c.subtotalLbs)}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
                         )}
                       </td>
                     </tr>

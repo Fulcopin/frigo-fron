@@ -72,3 +72,7 @@
 .st-arbol-fila:hover { background: #f8fafc; }
 .st-arbol-guia { border-left: 3px solid #c7d2fe; }
 .st-arbol-lote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: #15803d; }
+.st-consumido { color: #b91c1c; font-weight: 700; }
+.st-seccion { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px 8px 0 0; padding: 7px 10px; font-size: .8rem; font-weight: 800; color: #991b1b; display: flex; justify-content: space-between; align-items: center; }
+.st-seccion-total { font-size: .95rem; }
+.st-consumo-fila { background: #fff1f2 !important; }
