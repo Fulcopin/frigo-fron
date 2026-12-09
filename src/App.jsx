@@ -538,15 +538,15 @@ function App() {
                 <ProtectedRoute permiso="costos.ver">
                   <ErrorBoundary>
                     <Kardex />
+                  </ErrorBoundary>
+                </ProtectedRoute>
+              } />
 
               {/* Stock de Tanques (MT-04) - acceso para todos */}
               <Route path="/stock-tanques" element={
                 <ProtectedRoute>
                   <ErrorBoundary>
                     <StockTanques />
-                  </ErrorBoundary>
-                </ProtectedRoute>
-              } />
                   </ErrorBoundary>
                 </ProtectedRoute>
               } />
