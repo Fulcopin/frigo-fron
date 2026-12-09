@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { API_BASE_URL } from '../apiConfig';
 import './StockTanques.css';
 
@@ -258,26 +258,56 @@ export default function StockTanques() {
                         {(p.detallePorFormulario || []).length === 0 ? (
                           <div className="st-vacio-sm">Sin ingresos registrados.</div>
                         ) : (
-                          <table className="st-subtabla">
+                          <table className="st-arbol">
                             <thead>
                               <tr>
-                                <th>Fecha de registro</th>
+                                <th style={{ width: 34 }} />
+                                <th>Fecha de ingreso</th>
                                 <th>Formulario</th>
-                                <th className="st-r">Subtotal (lb)</th>
-                                <th>Botellas</th>
-                                <th>Lotes ingresados</th>
+                                <th># Botella</th>
+                                <th>Lote</th>
+                                <th className="st-r">Valor</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {(p.detallePorFormulario || []).map(d => (
-                                <tr key={d.formId}>
-                                  <td>{d.fecha ? new Date(d.fecha).toLocaleDateString('es-ES') : '—'}</td>
-                                  <td>#{d.formId}</td>
-                                  <td className="st-r st-peso">{lbs(d.subtotalLbs)} <span className="st-unidad">{p.unidad || 'lb'}</span></td>
-                                  <td><Chips lista={d.botellas} /></td>
-                                  <td><Chips lista={d.lotes} clase="st-chip st-chip-lote" /></td>
-                                </tr>
-                              ))}
+                              {(p.detallePorFormulario || []).map(d => {
+                                const filas = (p.ingresos || []).filter(x => x.formId === d.formId);
+                                return (
+                                  <Fragment key={d.formId}>
+                                    {/* Cabecera del ingreso: fecha + formulario + SUBTOTAL */}
+                                    <tr className="st-arbol-grupo">
+                                      <td>▾</td>
+                                      <td><strong>📅 {d.fecha ? new Date(d.fecha).toLocaleDateString('es-ES') : '—'}</strong></td>
+                                      <td><strong>#{d.formId}</strong></td>
+                                      <td colSpan={2}>
+                                        <span className="st-arbol-lbl">
+                                          Subtotal · {filas.length} lote(s)
+                                        </span>
+                                      </td>
+                                      <td className="st-r st-peso">
+                                        {lbs(d.subtotalLbs)} <span className="st-unidad">{p.unidad || 'lb'}</span>
+                                      </td>
+                                    </tr>
+
+                                    {/* Un renglón por lote de ese ingreso */}
+                                    {filas.length === 0 ? (
+                                      <tr>
+                                        <td />
+                                        <td colSpan={5} className="st-vacio-sm">Sin lotes en este formulario.</td>
+                                      </tr>
+                                    ) : filas.map((f, i) => (
+                                      <tr key={`${d.formId}-${i}`} className="st-arbol-fila">
+                                        <td />
+                                        <td className="st-arbol-guia" />
+                                        <td />
+                                        <td>{f.botella || '—'}</td>
+                                        <td className="st-arbol-lote">{f.lote || f.loteProveedor || '—'}</td>
+                                        <td className="st-r">{lbs(f.peso)}</td>
+                                      </tr>
+                                    ))}
+                                  </Fragment>
+                                );
+                              })}
                             </tbody>
                           </table>
                         )}

@@ -62,3 +62,13 @@
 .st-unidad { font-size: .72rem; font-weight: 600; color: #64748b; margin-left: 2px; }
 .st-vacio-inline { color: #94a3b8; }
 .st-chip-mas { background: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; cursor: help; }
+/* ── Árbol de ingresos: fecha -> subtotal -> lotes ── */
+.st-arbol { width: 100%; border-collapse: collapse; font-size: .85rem; background: #fff; }
+.st-arbol thead th { background: #dbeafe; color: #1e3a8a; text-align: left; padding: 6px 10px; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+.st-arbol tbody td { padding: 6px 10px; border-top: 1px solid #eef2f7; }
+.st-arbol-grupo { background: #eff6ff; }
+.st-arbol-grupo td { border-top: 2px solid #bfdbfe; }
+.st-arbol-lbl { color: #1e40af; font-weight: 700; font-size: .8rem; }
+.st-arbol-fila:hover { background: #f8fafc; }
+.st-arbol-guia { border-left: 3px solid #c7d2fe; }
+.st-arbol-lote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: #15803d; }
