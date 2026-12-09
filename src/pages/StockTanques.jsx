@@ -15,6 +15,35 @@ import './StockTanques.css';
  *   🟡 atención   → entre el umbral y el 120 % del umbral
  *   🔴 bajo       → por debajo del umbral  → se puede avisar por correo
  */
+/**
+ * La API serializa con ReferenceHandler.Preserve: las listas llegan como
+ * { "$id": "…", "$values": [ … ] }. Sin desenvolverlas, `productos` no era un
+ * array y la pantalla reventaba con "productos.reduce is not a function".
+ */
+const desenvolver = (v) => {
+  if (Array.isArray(v)) return v.map(desenvolver);
+  if (v && typeof v === 'object') {
+    if (Array.isArray(v.$values)) return v.$values.map(desenvolver);
+    const out = {};
+    Object.entries(v).forEach(([k, x]) => { if (!k.startsWith('$')) out[k] = desenvolver(x); });
+    return out;
+  }
+  return v;
+};
+
+/** Diccionario {clave: valor} venga como objeto o como pares [[k, v]]. */
+const aObjeto = (v) => {
+  if (Array.isArray(v)) {
+    const out = {};
+    v.forEach(par => {
+      if (Array.isArray(par) && par.length >= 2) out[String(par[0])] = par[1];
+      else if (par && typeof par === 'object' && 'key' in par) out[String(par.key)] = par.value;
+    });
+    return out;
+  }
+  return (v && typeof v === 'object') ? { ...v } : {};
+};
+
 export default function StockTanques() {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -35,12 +64,12 @@ export default function StockTanques() {
     try {
       const res = await fetch(`${API_BASE_URL}/StockTanques`);
       if (!res.ok) throw new Error(`No se pudo leer el stock (error ${res.status}).`);
-      const data = await res.json();
+      const data = desenvolver(await res.json());
       setDatos(data);
       const cfg = data.config || {};
       setUmbralGeneral(cfg.umbralGeneral ? String(cfg.umbralGeneral) : '');
-      setUmbrales(cfg.umbrales || {});
-      setEmails((cfg.emails || []).join(', '));
+      setUmbrales(aObjeto(cfg.umbrales));
+      setEmails((Array.isArray(cfg.emails) ? cfg.emails : []).join(', '));
     } catch (e) {
       setError(e.message || 'No se pudo leer el stock.');
     } finally {
@@ -50,7 +79,7 @@ export default function StockTanques() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  const productos = datos?.productos || [];
+  const productos = Array.isArray(datos?.productos) ? datos.productos : [];
 
   const norm = (s) => String(s || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
