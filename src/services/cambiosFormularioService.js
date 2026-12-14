@@ -56,8 +56,16 @@ const detalleDeTanda = (tanda) => {
  * Se filtra ACÁ, en el front, además de en el backend, para que la pantalla
  * quede limpia incluso si el servidor todavía no se actualizó.
  */
-const tieneValorAnterior = (tanda) =>
-  detalleDeTanda(tanda).some(c => String(c?.antes ?? '').trim() !== '');
+const tieneValorAnterior = (tanda) => {
+  const detalle = detalleDeTanda(tanda);
+  // ¿Tiene algún valor anterior? Es el caso normal.
+  if (detalle.some(c => String(c?.antes ?? '').trim() !== '')) return true;
+  // ⚠️ Pero una edición LEGÍTIMA puede llenar una celda que estaba vacía
+  // (por ejemplo, agregar una observación): ahí todos los "antes" son vacíos y
+  // la tanda se descartaba, así que el formulario no aparecía como "editado".
+  // Solo se descartan las fotos grandes y todas vacías (el caso del bug viejo).
+  return detalle.length > 0 && detalle.length < 5;
+};
 
 /**
  * Trae el historial de modificaciones de un formulario.
