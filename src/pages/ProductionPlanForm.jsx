@@ -172,6 +172,14 @@ export default function ProductionPlanForm() {
     () => localStorage.getItem('frigolab_plan_borradores') !== 'off'
   );
   const [conteoDelDia, setConteoDelDia] = useState({ guardados: 0, borradores: 0 });
+  // 🔀 "Incluir ambos turnos": el plan de Día no debe perder la producción que
+  // se cargó en Noche (y al revés). Tildado, el cálculo toma los dos turnos.
+  const [ambosTurnos, setAmbosTurnos] = useState(true);
+  // 🔎 Consulta del día: cuántos formularios entraron y de qué turno, para ver
+  // si el 0 de una fila es porque no hay datos o porque el filtro los dejó afuera.
+  const [consultaDia, setConsultaDia] = useState({ dia: 0, noche: 0, sinTurno: 0, total: 0 });
+  const [verConsulta, setVerConsulta] = useState(false);
+  const [detalleConsulta, setDetalleConsulta] = useState([]);
 
   const alternarBorradores = () => setBorradoresEnVivo(v => {
     localStorage.setItem('frigolab_plan_borradores', v ? 'off' : 'on');
@@ -409,7 +417,7 @@ export default function ProductionPlanForm() {
     if (!fecha || fecha.length < 10) return;
     const timer = setTimeout(loadPlan, 700);
     return () => clearTimeout(timer);
-  }, [fecha, turno]);
+  }, [fecha, turno, ambosTurnos]);
 
   // 🔄 AUTO-CÁLCULO EN VIVO: cada 60 segundos (y al volver a esta pestaña del
   // navegador) se recalculan solas las celdas con consulta configurada, con
@@ -1224,9 +1232,28 @@ export default function ProductionPlanForm() {
     // identificado como Día o Noche.
     const delDia = datos.formularios.filter(f => {
       if (fechaDeBusqueda(f) !== dia) return false;
+      if (ambosTurnos) return true;   // Día + Noche (el turno vacío ya entraba)
       const turnoForm = normalizarTurno(turnoDelEncabezado(f?.headerData ?? f?.HeaderData));
       return !turnoForm || turnoForm === normalizarTurno(turno);
     });
+
+    // 🔎 Conteo por turno de TODO el día (sin importar el filtro), para la consulta.
+    const todosDelDia = datos.formularios.filter(f => fechaDeBusqueda(f) === dia);
+    let diaC = 0, nocheC = 0, sinC = 0;
+    todosDelDia.forEach(f => {
+      const t = normalizarTurno(turnoDelEncabezado(f?.headerData ?? f?.HeaderData));
+      if (t === 'DIA') diaC++; else if (t === 'NOCHE') nocheC++; else sinC++;
+    });
+    setConsultaDia({ dia: diaC, noche: nocheC, sinTurno: sinC, total: todosDelDia.length });
+    try {
+      setDetalleConsulta(todosDelDia.slice(0, 300).map(f => ({
+        formId: f.formID ?? f.FormID ?? f.id,
+        codigo: f.codigo || f.templateCode || f.codigoPlantilla || '',
+        turno: normalizarTurno(turnoDelEncabezado(f?.headerData ?? f?.HeaderData)) || 'SIN TURNO',
+        actividad: String(turnoDelEncabezado(f?.headerData ?? f?.HeaderData) || ''),
+        fecha: fechaDeBusqueda(f),
+      })));
+    } catch { /* la consulta es informativa */ }
 
     // Cuántos de los que entran al cálculo están sin cerrar: es lo que muestra
     // el asterisco arriba, para que nadie lea el número como definitivo.
@@ -1621,8 +1648,61 @@ export default function ProductionPlanForm() {
                 <option value="DIA">DIA</option>
                 <option value="NOCHE">NOCHE</option>
               </select>
+              <label
+                title="Trae los formularios de DÍA y de NOCHE: así no se pierde producción cargada en el otro turno"
+                style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginTop: '4px', cursor: 'pointer' }}
+              >
+                <input type="checkbox" checked={ambosTurnos} onChange={e => setAmbosTurnos(e.target.checked)} style={{ margin: 0 }} />
+                Incluir ambos turnos
+              </label>
+              <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '2px' }}>
+                🔎 {consultaDia.total} formulario(s) del día · Día {consultaDia.dia} · Noche {consultaDia.noche}
+                {consultaDia.sinTurno > 0 && ` · sin turno ${consultaDia.sinTurno}`}
+                {consultaDia.total > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setVerConsulta(v => !v)}
+                    style={{ marginLeft: '6px', background: 'none', border: 'none', color: '#1d4ed8', fontWeight: 700, cursor: 'pointer', fontSize: '0.72rem', padding: 0 }}
+                  >
+                    {verConsulta ? 'ocultar' : 'ver consulta'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
+          {verConsulta && (
+            <div className="pl-dash-card" style={{ gridColumn: '1 / -1', background: '#f8fafc', border: '1px solid #cbd5e1' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
+                🔎 Consulta del día {fecha} — {ambosTurnos ? 'DÍA + NOCHE' : `solo turno ${turno}`}
+              </div>
+              <div style={{ maxHeight: '170px', overflow: 'auto', fontSize: '0.76rem', color: '#334155' }}>
+                {detalleConsulta.length === 0 ? (
+                  <em>No hay formularios con la fecha {fecha} en el encabezado.</em>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr style={{ background: '#e2e8f0' }}>
+                        <th style={{ textAlign: 'left', padding: '4px 6px' }}>#</th>
+                        <th style={{ textAlign: 'left', padding: '4px 6px' }}>Formulario</th>
+                        <th style={{ textAlign: 'left', padding: '4px 6px' }}>Turno</th>
+                        <th style={{ textAlign: 'left', padding: '4px 6px' }}>Fecha</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detalleConsulta.map((d, i) => (
+                        <tr key={`${d.formId}-${i}`} style={{ borderTop: '1px solid #eef2f7' }}>
+                          <td style={{ padding: '3px 6px' }}>#{d.formId}</td>
+                          <td style={{ padding: '3px 6px' }}>{d.codigo || '—'}</td>
+                          <td style={{ padding: '3px 6px', fontWeight: 700, color: d.turno === 'NOCHE' ? '#7c3aed' : d.turno === 'DIA' ? '#0f766e' : '#b45309' }}>{d.turno}</td>
+                          <td style={{ padding: '3px 6px' }}>{d.fecha}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
           <div className="pl-dash-card">
             <div className="pl-kpi-data">
               <span className="pl-kpi-label">Planificado Total</span>
