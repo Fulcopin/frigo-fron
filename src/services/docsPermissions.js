@@ -140,12 +140,12 @@ function enviar(input, init) {
   const url = destino(input);
   if (!url || /\/(Proxy|Images\/proxy)(?:\/|$)/i.test(url.pathname)) return globalThis.fetch(input, init);
 
-  // El bearer personal solo viaja al backend configurado y por TLS (o desarrollo local).
-  const seguro = url.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  // El bearer personal solo viaja al backend configurado. destino() ya limitó el origen.
+  // Planta sirve HTTP en la red interna; no exigir TLS para ese origen.
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   headers.delete('Authorization');
   const token = authService.getToken();
-  if (seguro && token) headers.set('Authorization', `Bearer ${token}`);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
   return globalThis.fetch(input, { ...init, headers });
 }
 
