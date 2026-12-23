@@ -14,6 +14,7 @@ import CreateTemplate from "./pages/CreateTemplate"
 import EditTemplate from "./pages/EditTemplate"
 import FillForm from "./pages/FillForm"
 import EditFilledForm from "./pages/EditFilledForm"
+import FormulariosHoy from "./pages/FormulariosHoy";
 import ViewForms from "./pages/ViewForms"
 import ManageTemplates from './pages/ManageTemplates';
 import DailyForms from './pages/DailyForms';
@@ -94,6 +95,7 @@ function Navigation() {
     { to: "/fill-form", icon: "📝", label: "Llenar Formulario", show: puede('formularios.llenar') },
       { to: "/my-drafts", icon: "📋", label: "Mis Borradores", show: puede('borradores.ver') },
     { to: "/view-forms", icon: "👁️", label: "Ver Formularios", show: puede('formularios.ver') },
+    { to: "/hoy", icon: "📅", label: "Formularios de Hoy", show: puede('formularios.ver') },
     { divider: true, label: "Plantillas", show: puede('plantillas.ver') || puede('plantillas.crear') },
     { to: "/create-template", icon: "➕", label: "Crear Plantilla", show: puede('plantillas.crear') },
     { to: "/manage-templates", icon: "⚙️", label: "Administrar Plantillas", show: puede('plantillas.ver') },
@@ -239,6 +241,7 @@ function getPageName(pathname) {
     '/fill-form': 'Llenar Formulario',
     '/manage-templates': 'Administrar Plantillas',
     '/view-forms': 'Ver Formularios',
+    '/hoy': 'Formularios de Hoy',
     '/daily-forms': 'Formularios por Fecha',
     '/signatures': 'Gestión de Firmas',
     '/audit-signatures': 'Auditoría de Fechas de Firma',
@@ -387,6 +390,15 @@ function App() {
                 <ProtectedRoute permiso="formularios.ver">
                   <ErrorBoundary>
                     <ViewForms />
+
+              {/* Formularios de Hoy - para el administrador */}
+              <Route path="/hoy" element={
+                <ProtectedRoute permiso="formularios.ver">
+                  <ErrorBoundary>
+                    <FormulariosHoy />
+                  </ErrorBoundary>
+                </ProtectedRoute>
+              } />
                   </ErrorBoundary>
                 </ProtectedRoute>
               } />
