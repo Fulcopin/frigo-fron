@@ -1543,6 +1543,20 @@ const rows = tableData.map((row, rowIndex) => {
     // 1. Intento normal
     let value = row[col.dataKey] ?? row[col.header] ?? row[col.label];
 
+    // 1.2 🔎 Por nombre NORMALIZADO: el formulario puede guardar "CODIGO" y la
+    // plantilla decir "Código", o "MATERIAL EMPAQUE/INSUMO" vs "MATERIAL
+    // EMPAQUE / INSUMO". El visor lo encontraba (compara normalizado) pero el
+    // PDF y el Excel no, y las columnas de insumos salían vacías.
+    if (value === undefined || value === null || value === "") {
+      const objetivo = String(col.header || col.label || '').toUpperCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+      if (objetivo) {
+        const k = rowKeys.find(key => String(key).toUpperCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '') === objetivo);
+        if (k !== undefined) value = row[k];
+      }
+    }
+
     // 1.5 🧾 Respaldo: valor fijo de la plantilla (Zona, Punto de Muestreo, etc.)
     // Así las filas del checklist no se pierden aunque el formulario se guarde sin datos
     if (!value || value === "") {

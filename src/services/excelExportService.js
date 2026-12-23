@@ -1008,6 +1008,20 @@ const createBodyTable = async (worksheet, bodyData, bodyElements, startRow, temp
         // 1. Intento por nombre exacto
         let value = row[col.label] ?? row[col.name] ?? row[col.header];
 
+        // 1.2 🔎 Por nombre normalizado (tildes/espacios/guiones): la plantilla
+        // dice "Código" y "MATERIAL EMPAQUE / INSUMO", y el formulario guarda
+        // "CODIGO" y "MATERIAL EMPAQUE/INSUMO". El visor lo encontraba; el
+        // Excel no, y las columnas de insumos salían vacías.
+        if (value === undefined || value === null || value === "") {
+          const objetivo = String(col.label || col.header || col.name || '').toUpperCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+          if (objetivo) {
+            const k = rowKeys.find(key => String(key).toUpperCase()
+              .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '') === objetivo);
+            if (k !== undefined) value = row[k];
+          }
+        }
+
         // 2. 🎯 RESCATE: Si está vacío, buscar por índice (_colX)
         if (value === undefined || value === null || value === "") {
           const suffix = `_col${col.originalIndex}`;
