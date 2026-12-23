@@ -391,14 +391,15 @@ function App() {
                   <ErrorBoundary>
                     <ViewForms />
 
+                  </ErrorBoundary>
+                </ProtectedRoute>
+              } />
+
               {/* Formularios de Hoy - para el administrador */}
               <Route path="/hoy" element={
                 <ProtectedRoute permiso="formularios.ver">
                   <ErrorBoundary>
                     <FormulariosHoy />
-                  </ErrorBoundary>
-                </ProtectedRoute>
-              } />
                   </ErrorBoundary>
                 </ProtectedRoute>
               } />
