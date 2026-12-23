@@ -3,6 +3,7 @@
 import { useNavigate } from "react-router-dom"
 import ScrollButton from "../components/ScrollButton"
 import NovedadesInicio from "../components/NovedadesInicio"
+import AlertasInicio from "../components/AlertasInicio"
 import "./Home.css"
 import { useDocsPermissions } from "../services/docsPermissions"
 
@@ -23,7 +24,11 @@ function Home() {
       </div>
 
       {/* 📢 Novedades de la administración (el admin publica desde aquí) */}
-      {puede('novedades.ver') && <NovedadesInicio />}
+      {/* Novedades y Alertas: dos recuadros separados en el inicio */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px', alignItems: 'start' }}>
+        {puede('novedades.ver') && <NovedadesInicio />}
+        {puede('alertas.ver') && <AlertasInicio />}
+      </div>
 
       {/* 🎯 ACCIONES PRINCIPALES */}
       <div className="main-actions">

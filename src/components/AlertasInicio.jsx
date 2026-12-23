@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../apiConfig';
+
+const MAXIMO = 3;
+
+/**
+ * 🔔 Recuadro de ALERTAS en la pantalla de Inicio, al lado de Novedades.
+ * Muestra las últimas alertas sin leer (con su formulario) y el acceso al
+ * módulo completo. Los datos salen del resumen liviano.
+ */
+export default function AlertasInicio() {
+  const navigate = useNavigate();
+  const [resumen, setResumen] = useState(null);
+
+  useEffect(() => {
+    let vigente = true;
+    const cargar = async () => {
+      try {
+        const token = localStorage.getItem('fishcort_token') || localStorage.getItem('token');
+        const res = await fetch(`${API_BASE_URL}/Alerts/resumen`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (vigente) setResumen(data);
+      } catch { /* silencioso */ }
+    };
+    cargar();
+    const reloj = setInterval(cargar, 2 * 60 * 1000);
+    return () => { vigente = false; clearInterval(reloj); };
+  }, []);
+
+  if (!resumen) return null;
+  const total = Number(resumen.total || 0);
+  const recientes = Array.isArray(resumen.recientes) ? resumen.recientes : [];
+  const tipos = Array.isArray(resumen.porTipo) ? resumen.porTipo : [];
+  if (total === 0) {
+    return (
+      <section className="nov-inicio" aria-label="Alertas" style={{ borderLeft: '6px solid #16a34a' }}>
+        <div className="nov-inicio-cabecera">
+          <h2>🔔 Alertas</h2>
+          <div className="nov-inicio-botones">
+            <button type="button" onClick={() => navigate('/alerts')}>Ver alertas</button>
+          </div>
+        </div>
+        <p style={{ color: '#166534', fontWeight: 600, margin: '6px 0' }}>Sin alertas pendientes ✅</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="nov-inicio" aria-label="Alertas" style={{ borderLeft: '6px solid #b91c1c' }}>
+      <div className="nov-inicio-cabecera">
+        <h2>🔔 Alertas <span style={{ background: '#fee2e2', color: '#991b1b', borderRadius: '10px', padding: '1px 8px', fontSize: '0.8rem' }}>{total}</span></h2>
+        <div className="nov-inicio-botones">
+          <button type="button" onClick={() => navigate('/alerts')}>Ver alertas ({total})</button>
+        </div>
+      </div>
+
+      {recientes.slice(0, MAXIMO).map((a, i) => (
+        <div key={`${a.formCode}-${i}`} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
+          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#991b1b' }}>
+            {a.formCode || 'Alerta'}
+            {a.fecha && <span style={{ fontWeight: 500, color: '#b45309', marginLeft: '8px' }}>
+              {new Date(a.fecha).toLocaleDateString('es-ES')}
+            </span>}
+          </div>
+          <div style={{ fontSize: '0.85rem', color: '#334155' }}>{(a.mensaje || '').slice(0, 160)}</div>
+        </div>
+      ))}
+
+      {tipos.length > 0 && (
+        <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
+          {tipos.map(t => `${t.tipo}: ${t.cantidad}`).join(' · ')}
+        </div>
+      )}
+    </section>
+  );
+}

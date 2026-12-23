@@ -50,6 +50,7 @@ import ActividadesProceso from './pages/ActividadesProceso';
 import { sincronizarActividades } from './utils/actividadesProceso';
 import { API_BASE_URL } from './apiConfig';
 import NovedadesBoton from './components/NovedadesBoton';
+import AlertasBoton from './components/AlertasBoton';
 
 function VozDocs() {
   const { isAuthenticated } = useAuth();
@@ -169,6 +170,7 @@ function Navigation() {
             🔍 Trazabilidad
           </button>}
           {puede('novedades.ver') && <NovedadesBoton />}
+          {puede('alertas.ver') && <AlertasBoton />}
           <SessionTimer />
           <UserInfo />
           <button onClick={handleLogout} className="topbar-logout" title="Cerrar sesión">
