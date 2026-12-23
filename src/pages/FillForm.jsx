@@ -7464,6 +7464,22 @@ useEffect(() => {
       setError('Tu cuenta requiere permiso para guardar este formulario.');
       return;
     }
+    // Guardar un formulario NUEVO sin ningun dato solo llena la lista de
+    // registros vacios y, si esta pantalla ya guardo antes, podria pisar ese
+    // registro con datos en blanco.
+    if (!id) {
+      const hayHeader = Object.values(headerData || {}).some(v => String(v ?? '').trim() !== '');
+      const hayCuerpo = (Array.isArray(bodyData) ? bodyData : []).some(el => {
+        const d = el?.data;
+        if (Array.isArray(d)) return d.some(f => f && Object.entries(f).some(([k, v]) => !String(k).startsWith('_') && String(v ?? '').trim() !== ''));
+        if (d && typeof d === 'object') return Object.values(d).some(v => String(v ?? '').trim() !== '');
+        return false;
+      });
+      if (!hayHeader && !hayCuerpo) {
+        alert('El formulario está vacío: no hay datos para guardar.');
+        return;
+      }
+    }
     // 🛡️ Guard contra doble ejecución
     if (isSavingRef.current) {
       console.warn('💾 [SAVE] ⚠️ Ya hay un guardado en curso, ignorando click duplicado');
@@ -8178,6 +8194,9 @@ useEffect(() => {
     } finally {
       isSavingRef.current = false;
       setFormSaving(false);
+      // Terminado el guardado (la pestaña nueva ya se cerró): se olvida el id
+      // para que otro guardado no escriba sobre este registro.
+      if (!id) formularioGuardadoRef.current = null;
     }
     
     console.log('💾 [SAVE] === FIN handleSaveForm ===');
