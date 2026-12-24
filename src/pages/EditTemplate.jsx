@@ -1266,6 +1266,10 @@ function EditTemplate() {
 
             {/* Opciones para select/radio/checkbox */}
             {renderOptionsEditor(field, (prop, val) => updateHeaderField(index, prop, val), `hf-opts-${index}`)}
+        {['number','temperature','percentage'].includes(field.type) && (
+          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+            onChange={(nueva) => updateHeaderField(index, 'avisoCondicion', nueva)} />
+        )}
 
             {/* 🔗 Campo que guarda los lotes de proceso del formulario */}
             <CampoLoteEncabezadoConfig
@@ -1523,6 +1527,10 @@ function EditTemplate() {
                     
                     {/* Opciones para select/radio/checkbox */}
                     {renderOptionsEditor(field, (prop, val) => updateFieldInSection(elementIndex, fieldIndex, prop, val), `sf-opts-${elementIndex}-${fieldIndex}`)}
+        {['number','temperature','percentage'].includes(field.type) && (
+          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+            onChange={(nueva) => updateFieldInSection(elementIndex, fieldIndex, 'avisoCondicion', nueva)} />
+        )}
 
                     {/* 📊 CONFIG DE PORCENTAJE: Solo si el tipo es 'percentage' */}
                     {field.type === "percentage" && (

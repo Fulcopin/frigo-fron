@@ -1150,6 +1150,10 @@ function CreateTemplate() {
                     💡 Separa cada opción con una coma
                   </p>
                           <AvisoOpciones opciones={field.options} seleccionadas={field.avisoOpciones} mensaje={field.avisoMensaje} onChange={(campo, valor) => updateHeaderField(index, campo, valor)} />
+                        {['number','temperature','percentage'].includes(field.type) && (
+                          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+                            onChange={(nueva) => updateHeaderField(index, 'avisoCondicion', nueva)} />
+                        )}
                 </div>
                 
                 {/* 🔍 DEBUG: Mostrar qué opciones se detectaron */}
@@ -1542,6 +1546,10 @@ function CreateTemplate() {
                             💡 Separa cada opción con una coma
                           </p>
                           <AvisoOpciones opciones={field.options} seleccionadas={field.avisoOpciones} mensaje={field.avisoMensaje} onChange={(campo, valor) => updateFieldInSection(elementIndex, fieldIndex, campo, valor)} />
+                        {['number','temperature','percentage'].includes(field.type) && (
+                          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+                            onChange={(nueva) => updateFieldInSection(elementIndex, fieldIndex, 'avisoCondicion', nueva)} />
+                        )}
                         </div>
                         
                         {field.options && field.options.length > 0 && (

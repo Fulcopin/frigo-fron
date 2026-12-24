@@ -7929,6 +7929,70 @@ useEffect(() => {
             });
           });
         });
+        // Encabezado: campos con aviso por opción o por umbral
+        const evaluarCampo = (col, valorCrudo) => {
+          if (!col || valorCrudo === null || valorCrudo === undefined) return;
+          const valor = String(valorCrudo).trim();
+          if (!valor) return;
+          // por opción
+          const lista = col.avisoOpciones;
+          if (Array.isArray(lista) && lista.length > 0) {
+            const partes = valor.split(',').map(x => x.trim());
+            const tocado = partes.find(x => lista.some(a => norm(a) === norm(x)));
+            if (tocado) {
+              avisos.push({
+                columna: col.label || col.header || col.name || col.id || '',
+                opcion: tocado,
+                mensaje: String(col.avisoMensaje || '').trim()
+                  || `En el formulario ${codigoTpl} se eligió "${tocado}" en "${col.label || col.name || ''}".`,
+              });
+            }
+          }
+          // por umbral
+          const cond = col.avisoCondicion;
+          if (cond && cond.operador) {
+            const num = Number(valor.replace(',', '.').replace('%', ''));
+            const a = Number(String(cond.valor ?? '').replace(',', '.'));
+            const b = Number(String(cond.valor2 ?? '').replace(',', '.'));
+            if (Number.isFinite(num)) {
+              let cumple = false;
+              if (cond.operador === 'mayor') cumple = Number.isFinite(a) && num > a;
+              else if (cond.operador === 'menor') cumple = Number.isFinite(a) && num < a;
+              else if (cond.operador === 'igual') cumple = Number.isFinite(a) && num === a;
+              else if (cond.operador === 'entre') cumple = Number.isFinite(a) && Number.isFinite(b) && num >= a && num <= b;
+              if (cumple) {
+                avisos.push({
+                  columna: col.label || col.header || col.name || col.id || '',
+                  opcion: valor,
+                  mensaje: String(cond.mensaje || col.avisoMensaje || '').trim()
+                    || `En el formulario ${codigoTpl} "${col.label || col.name || ''}" valió ${valor}.`,
+                });
+              }
+            }
+          }
+        };
+
+        // Campos del encabezado
+        const camposHeader = selectedTemplate?.headerFields || [];
+        camposHeader.forEach(c => {
+          if (!c) return;
+          const clave = norm(c.label || c.name || c.id);
+          const entrada = Object.entries(headerData || {}).find(([k]) => norm(k) === clave);
+          if (entrada) evaluarCampo(c, entrada[1]);
+        });
+
+        // Campos de secciones dentro del cuerpo
+        (Array.isArray(bodyData) ? bodyData : []).forEach((bloque, bi) => {
+          const campos = els[bi]?.fields || [];
+          if (!bloque || !bloque.data || Array.isArray(bloque.data)) return;
+          campos.forEach(c => {
+            if (!c) return;
+            const clave = norm(c.label || c.name || c.id);
+            const entrada = Object.entries(bloque.data || {}).find(([k]) => norm(k) === clave);
+            if (entrada) evaluarCampo(c, entrada[1]);
+          });
+        });
+
         const idForm = idCreado || id;
         for (const av of avisos) {
           await fetch(`${API_BASE_URL}/Alerts/aviso`, {
