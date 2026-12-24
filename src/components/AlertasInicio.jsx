@@ -34,6 +34,9 @@ export default function AlertasInicio() {
   if (!resumen) return null;
   const total = Number(resumen.total || 0);
   const recientes = Array.isArray(resumen.recientes) ? resumen.recientes : [];
+  // ⚠️ Avisos de formularios (opción marcada / umbral) primero: son los que
+  // importan y si no, las alertas de firmas los tapan.
+  const avisos = Array.isArray(resumen.avisos) ? resumen.avisos : [];
   const tipos = Array.isArray(resumen.porTipo) ? resumen.porTipo : [];
   if (total === 0) {
     return (
@@ -58,7 +61,19 @@ export default function AlertasInicio() {
         </div>
       </div>
 
-      {recientes.slice(0, MAXIMO).map((a, i) => (
+      {avisos.slice(0, MAXIMO).map((a, i) => (
+        <div key={`av-${a.formCode}-${i}`} style={{ background: '#fff7ed', border: '1px solid #fdba74', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
+          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#9a3412' }}>
+            ⚠️ {a.formCode || 'Aviso'}
+            {a.fecha && <span style={{ fontWeight: 500, color: '#b45309', marginLeft: '8px' }}>
+              {new Date(a.fecha).toLocaleDateString('es-ES')}
+            </span>}
+          </div>
+          <div style={{ fontSize: '0.85rem', color: '#334155' }}>{(a.mensaje || '').slice(0, 160)}</div>
+        </div>
+      ))}
+
+      {recientes.slice(0, avisos.length > 0 ? 1 : MAXIMO).map((a, i) => (
         <div key={`${a.formCode}-${i}`} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#991b1b' }}>
             {a.formCode || 'Alerta'}
