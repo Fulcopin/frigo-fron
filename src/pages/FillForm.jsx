@@ -7995,7 +7995,7 @@ useEffect(() => {
 
         const idForm = idCreado || id;
         for (const av of avisos) {
-          await fetch(`${API_BASE_URL}/Alerts/aviso`, {
+          const resAviso = await fetch(`${API_BASE_URL}/Alerts/aviso`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -8005,7 +8005,10 @@ useEffect(() => {
               opcion: av.opcion,
               mensaje: av.mensaje,
             }),
-          }).catch(() => {});
+          }).catch(() => null);
+          if (!resAviso || !resAviso.ok) {
+            console.warn('⚠️ El aviso no se registró en el servidor (HTTP', resAviso?.status, '). ¿Falta publicar el backend (/Alerts/aviso)?');
+          }
         }
       } catch (e) {
         console.warn('⚠️ No se pudieron registrar los avisos por opción:', e);
