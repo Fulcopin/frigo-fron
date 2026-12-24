@@ -12,6 +12,8 @@ const MAXIMO = 3;
 export default function AlertasInicio() {
   const navigate = useNavigate();
   const [resumen, setResumen] = useState(null);
+  // ⚠️ Avisos de formularios (opción marcada / umbral), aparte del resumen.
+  const [avisos, setAvisos] = useState([]);
 
   useEffect(() => {
     let vigente = true;
@@ -24,6 +26,24 @@ export default function AlertasInicio() {
         if (!res.ok) return;
         const data = await res.json();
         if (vigente) setResumen(data);
+        // Los avisos de formularios: se piden aparte al historial por tipo
+        // (asi se ven aunque el servidor todavia no mande 'avisos' en el resumen)
+        try {
+          const rh = await fetch(`${API_BASE_URL}/Alerts/history?type=aviso_opcion&limit=10`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+          if (rh.ok) {
+            const hj = await rh.json();
+            const lista = Array.isArray(hj) ? hj : (hj?.$values || hj?.datos || []);
+            if (vigente) {
+              setAvisos((Array.isArray(lista) ? lista : []).slice(0, 10).map(a => ({
+                formCode: a.formCode ?? a.FormCode,
+                fecha: a.createdDate ?? a.CreatedDate,
+                mensaje: a.message ?? a.Message,
+              })));
+            }
+          }
+        } catch { /* silencioso */ }
       } catch { /* silencioso */ }
     };
     cargar();
@@ -36,7 +56,8 @@ export default function AlertasInicio() {
   const recientes = Array.isArray(resumen.recientes) ? resumen.recientes : [];
   // ⚠️ Avisos de formularios (opción marcada / umbral) primero: son los que
   // importan y si no, las alertas de firmas los tapan.
-  const avisos = Array.isArray(resumen.avisos) ? resumen.avisos : [];
+  // (avisos viene del historial; el resumen puede o no traerlo)
+
   const tipos = Array.isArray(resumen.porTipo) ? resumen.porTipo : [];
   if (total === 0) {
     return (
