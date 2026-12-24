@@ -2,6 +2,7 @@
 import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect } from "react"
+import AvisoOpciones from '../components/AvisoOpciones'
 import "./CreateTemplate.css"
 import { API_BASE_URL, API_EXTERNAL_BASE_URL } from "../apiConfig"; 
 // --- NUEVO: Importar los campos de la API ---
@@ -1147,6 +1148,7 @@ function CreateTemplate() {
                   }}>
                     💡 Separa cada opción con una coma
                   </p>
+                          <AvisoOpciones opciones={field.options} seleccionadas={field.avisoOpciones} mensaje={field.avisoMensaje} onChange={(campo, valor) => updateHeaderField(index, campo, valor)} />
                 </div>
                 
                 {/* 🔍 DEBUG: Mostrar qué opciones se detectaron */}
@@ -1538,6 +1540,7 @@ function CreateTemplate() {
                           }}>
                             💡 Separa cada opción con una coma
                           </p>
+                          <AvisoOpciones opciones={field.options} seleccionadas={field.avisoOpciones} mensaje={field.avisoMensaje} onChange={(campo, valor) => updateFieldInSection(elementIndex, fieldIndex, campo, valor)} />
                         </div>
                         
                         {field.options && field.options.length > 0 && (
@@ -2794,6 +2797,7 @@ function CreateTemplate() {
                           }}>
                             💡 Separa cada opción con una coma
                           </p>
+                          <AvisoOpciones opciones={column.options} seleccionadas={column.avisoOpciones} mensaje={column.avisoMensaje} onChange={(campo, valor) => updateColumnInTable(elementIndex, colIndex, campo, valor)} />
                         </div>
                         
                         {column.options && column.options.length > 0 && (

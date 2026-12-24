@@ -2,6 +2,7 @@
 import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect } from "react"
+import AvisoOpciones from '../components/AvisoOpciones'
 import { useParams, useNavigate } from "react-router-dom"
 import "./CreateTemplate.css"
 import { API_BASE_URL, API_EXTERNAL_BASE_URL } from "../apiConfig"
@@ -639,6 +640,13 @@ function EditTemplate() {
             </div>
           </div>
         )}
+
+        <AvisoOpciones
+          opciones={item.options}
+          seleccionadas={item.avisoOpciones}
+          mensaje={item.avisoMensaje}
+          onChange={updateFn}
+        />
       </div>
     );
   };

@@ -7867,6 +7867,57 @@ useEffect(() => {
       const idCreado = responseData?.formID ?? responseData?.id ?? responseData?.FormID ?? null;
       if (idCreado) formularioGuardadoRef.current = Number(idCreado);
       setUltimoGuardadoId(idCreado ? Number(idCreado) : (id ? Number(id) : null));
+
+      // ⚠️ AVISOS POR OPCIÓN: si la plantilla marcó una opción como "avisar"
+      // (columna Lista/Radio/Checkbox), se deja una alerta en Novedades →
+      // Alertas con este formulario y la opción elegida. No manda correo.
+      try {
+        const els = selectedTemplate?.bodyElements || [];
+        const codigoTpl = selectedTemplate?.codigo || selectedTemplate?.templateID || '';
+        const norm = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const avisos = [];
+        (Array.isArray(bodyData) ? bodyData : []).forEach((bloque, bi) => {
+          const cols = els[bi]?.columns || [];
+          const filas = Array.isArray(bloque?.data) ? bloque.data : [];
+          filas.forEach(fila => {
+            if (!fila || typeof fila !== 'object' || fila._deleted) return;
+            Object.entries(fila).forEach(([k, v]) => {
+              if (String(k).startsWith('_') || v === null || v === undefined) return;
+              const clave = norm(k);
+              const col = cols.find(c => norm(c.label || c.header || c.name || c.id) === clave);
+              const lista = col?.avisoOpciones;
+              if (!Array.isArray(lista) || lista.length === 0) return;
+              const elegido = String(v).trim();
+              if (!elegido) return;
+              const partes = elegido.split(',').map(x => x.trim());
+              const tocado = partes.find(x => lista.some(a => norm(a) === norm(x)));
+              if (!tocado) return;
+              avisos.push({
+                columna: col.label || col.header || k,
+                opcion: tocado,
+                mensaje: String(col.avisoMensaje || '').trim()
+                  || `En el formulario ${codigoTpl} se eligió "${tocado}" en "${col.label || k}".`,
+              });
+            });
+          });
+        });
+        const idForm = idCreado || id;
+        for (const av of avisos) {
+          await fetch(`${API_BASE_URL}/Alerts/aviso`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              formId: idForm ? Number(idForm) : null,
+              formCode: String(codigoTpl || ''),
+              columna: av.columna,
+              opcion: av.opcion,
+              mensaje: av.mensaje,
+            }),
+          }).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('⚠️ No se pudieron registrar los avisos por opción:', e);
+      }
       setHasUnsavedChanges(false);
       setAvisosTurno('');
       // 🔐 La sesión vuelve a arrancar sus horas: quien está guardando
