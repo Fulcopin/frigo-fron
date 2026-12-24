@@ -7891,13 +7891,41 @@ useEffect(() => {
               if (!elegido) return;
               const partes = elegido.split(',').map(x => x.trim());
               const tocado = partes.find(x => lista.some(a => norm(a) === norm(x)));
-              if (!tocado) return;
-              avisos.push({
-                columna: col.label || col.header || k,
-                opcion: tocado,
-                mensaje: String(col.avisoMensaje || '').trim()
-                  || `En el formulario ${codigoTpl} se eligió "${tocado}" en "${col.label || k}".`,
-              });
+              if (tocado) {
+                avisos.push({
+                  columna: col.label || col.header || k,
+                  opcion: tocado,
+                  mensaje: String(col.avisoMensaje || '').trim()
+                    || `En el formulario ${codigoTpl} se eligió "${tocado}" en "${col.label || k}".`,
+                });
+              }
+
+              // ⚠️ Umbral numérico: "mayor que", "menor que", "igual a", "entre"
+              const cond = col?.avisoCondicion;
+              if (cond && cond.operador) {
+                const num = Number(String(v).replace(',', '.').replace('%', ''));
+                const a = Number(String(cond.valor ?? '').replace(',', '.'));
+                const b = Number(String(cond.valor2 ?? '').replace(',', '.'));
+                if (Number.isFinite(num)) {
+                  let cumple = false;
+                  if (cond.operador === 'mayor') cumple = Number.isFinite(a) && num > a;
+                  else if (cond.operador === 'menor') cumple = Number.isFinite(a) && num < a;
+                  else if (cond.operador === 'igual') cumple = Number.isFinite(a) && num === a;
+                  else if (cond.operador === 'entre') cumple = Number.isFinite(a) && Number.isFinite(b) && num >= a && num <= b;
+                  if (cumple) {
+                    const textoCond = cond.operador === 'entre'
+                      ? `entre ${a} y ${b}`
+                      : cond.operador === 'mayor' ? `mayor que ${a}`
+                      : cond.operador === 'menor' ? `menor que ${a}` : `igual a ${a}`;
+                    avisos.push({
+                      columna: col.label || col.header || k,
+                      opcion: String(v),
+                      mensaje: String(cond.mensaje || col.avisoMensaje || '').trim()
+                        || `En el formulario ${codigoTpl} la columna "${col.label || k}" valió ${v} (aviso: ${textoCond}).`,
+                    });
+                  }
+                }
+              }
             });
           });
         });

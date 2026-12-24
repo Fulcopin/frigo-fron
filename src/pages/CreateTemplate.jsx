@@ -2,6 +2,7 @@
 import { docsFetch as fetch } from '../services/docsPermissions';
 
 import { useState, useEffect } from "react"
+import AvisoCondicion from '../components/AvisoCondicion';
 import AvisoOpciones from '../components/AvisoOpciones'
 import "./CreateTemplate.css"
 import { API_BASE_URL, API_EXTERNAL_BASE_URL } from "../apiConfig"; 
@@ -2479,7 +2480,14 @@ function CreateTemplate() {
                             ? 'El reporte usa esta marca, sin importar cómo se llame la columna.'
                             : 'Sin marcar, el reporte intenta reconocerla por el nombre.'}
                         </small>
-                      </div>
+                      
+
+                      {/* ⚠️ Aviso por umbral (columnas numéricas) */}
+                      <AvisoCondicion
+                        condicion={column.avisoCondicion}
+                        mensaje={column.avisoMensaje}
+                        onChange={(nueva) => updateColumnInTable(elementIndex, colIndex, 'avisoCondicion', nueva)}
+                      /></div>
 
                       {/* 📊 TOTAL EN PERSONAL
                           Check explícito: marca ESTA columna como «Peso producido»
