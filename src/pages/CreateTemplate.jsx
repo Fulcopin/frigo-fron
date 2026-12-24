@@ -1151,7 +1151,7 @@ function CreateTemplate() {
                   </p>
                           <AvisoOpciones opciones={field.options} seleccionadas={field.avisoOpciones} mensaje={field.avisoMensaje} onChange={(campo, valor) => updateHeaderField(index, campo, valor)} />
                         {['number','temperature','percentage'].includes(field.type) && (
-                          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+                          <AvisoCondicion condicion={field.avisoCondicion} mensaje={(field.avisoCondicion && field.avisoCondicion.mensaje) || field.avisoMensaje}
                             onChange={(nueva) => updateHeaderField(index, 'avisoCondicion', nueva)} />
                         )}
                 </div>
@@ -1547,7 +1547,7 @@ function CreateTemplate() {
                           </p>
                           <AvisoOpciones opciones={field.options} seleccionadas={field.avisoOpciones} mensaje={field.avisoMensaje} onChange={(campo, valor) => updateFieldInSection(elementIndex, fieldIndex, campo, valor)} />
                         {['number','temperature','percentage'].includes(field.type) && (
-                          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+                          <AvisoCondicion condicion={field.avisoCondicion} mensaje={(field.avisoCondicion && field.avisoCondicion.mensaje) || field.avisoMensaje}
                             onChange={(nueva) => updateFieldInSection(elementIndex, fieldIndex, 'avisoCondicion', nueva)} />
                         )}
                         </div>
@@ -2493,7 +2493,7 @@ function CreateTemplate() {
                       {/* ⚠️ Aviso por umbral (columnas numéricas) */}
                       <AvisoCondicion
                         condicion={column.avisoCondicion}
-                        mensaje={column.avisoMensaje}
+                        mensaje={(column.avisoCondicion && column.avisoCondicion.mensaje) || column.avisoMensaje}
                         onChange={(nueva) => updateColumnInTable(elementIndex, colIndex, 'avisoCondicion', nueva)}
                       /></div>
 

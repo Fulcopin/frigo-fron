@@ -1267,7 +1267,7 @@ function EditTemplate() {
             {/* Opciones para select/radio/checkbox */}
             {renderOptionsEditor(field, (prop, val) => updateHeaderField(index, prop, val), `hf-opts-${index}`)}
         {['number','temperature','percentage'].includes(field.type) && (
-          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+          <AvisoCondicion condicion={field.avisoCondicion} mensaje={(field.avisoCondicion && field.avisoCondicion.mensaje) || field.avisoMensaje}
             onChange={(nueva) => updateHeaderField(index, 'avisoCondicion', nueva)} />
         )}
 
@@ -1528,7 +1528,7 @@ function EditTemplate() {
                     {/* Opciones para select/radio/checkbox */}
                     {renderOptionsEditor(field, (prop, val) => updateFieldInSection(elementIndex, fieldIndex, prop, val), `sf-opts-${elementIndex}-${fieldIndex}`)}
         {['number','temperature','percentage'].includes(field.type) && (
-          <AvisoCondicion condicion={field.avisoCondicion} mensaje={field.avisoMensaje}
+          <AvisoCondicion condicion={field.avisoCondicion} mensaje={(field.avisoCondicion && field.avisoCondicion.mensaje) || field.avisoMensaje}
             onChange={(nueva) => updateFieldInSection(elementIndex, fieldIndex, 'avisoCondicion', nueva)} />
         )}
 
@@ -2441,7 +2441,7 @@ function EditTemplate() {
                       {/* ⚠️ Aviso por umbral (columnas numéricas) */}
                       <AvisoCondicion
                         condicion={column.avisoCondicion}
-                        mensaje={column.avisoMensaje}
+                        mensaje={(column.avisoCondicion && column.avisoCondicion.mensaje) || column.avisoMensaje}
                         onChange={(nueva) => updateColumnInTable(elementIndex, colIndex, 'avisoCondicion', nueva)}
                       /></div>
 
