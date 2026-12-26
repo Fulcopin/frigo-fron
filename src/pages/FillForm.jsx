@@ -7885,25 +7885,37 @@ useEffect(() => {
               if (String(k).startsWith('_') || v === null || v === undefined) return;
               const clave = norm(k);
               const col = cols.find(c => norm(c.label || c.header || c.name || c.id) === clave);
-              const lista = col?.avisoOpciones;
-              if (!Array.isArray(lista) || lista.length === 0) return;
+              if (!col) return;
+              const lista = col.avisoOpciones;
               const elegido = String(v).trim();
               if (!elegido) return;
-              const partes = elegido.split(',').map(x => x.trim());
-              const tocado = partes.find(x => lista.some(a => norm(a) === norm(x)));
-              if (tocado) {
-                avisos.push({
-                  columna: col.label || col.header || k,
-                  opcion: tocado,
-                  mensaje: String(col.avisoMensaje || '').trim()
-                    || `En el formulario ${codigoTpl} se eligió "${tocado}" en "${col.label || k}".`,
-                });
+              // ⚠️ Idem encabezado/seccion: importa que la columna tenga
+              // 'avisoOpciones', 'avisoCondicion' o los dos. Antes, si no
+              // tenia opciones marcadas, salia antes de evaluar el umbral y
+              // por eso los avisos por numero nunca saltaban en las tablas.
+              if (Array.isArray(lista) && lista.length > 0) {
+                const partes = elegido.split(',').map(x => x.trim());
+                const tocado = partes.find(x => lista.some(a => norm(a) === norm(x)));
+                if (!tocado) {
+                  // sigue con el posible umbral
+                } else {
+                  avisos.push({
+                    columna: col.label || col.header || k,
+                    opcion: tocado,
+                    mensaje: String(col.avisoMensaje || '').trim()
+                      || `En el formulario ${codigoTpl} se eligió "${tocado}" en "${col.label || k}".`,
+                  });
+                }
               }
 
               // ⚠️ Umbral numérico: "mayor que", "menor que", "igual a", "entre"
               const cond = col?.avisoCondicion;
               if (cond && cond.operador) {
-                const num = Number(String(v).replace(',', '.').replace('%', ''));
+                // Numero, con coma o %, y tambien HORA (04:30 → 4.5) para que
+                // el umbral funcione en columnas de tipo Hora.
+                const crudo = String(v).trim().replace(',', '.').replace('%', '');
+                const mh = crudo.match(/^(\d{1,2}):(\d{2})/);
+                const num = mh ? Number(mh[1]) + (Number(mh[2]) / 60) : Number(crudo);
                 const a = Number(String(cond.valor ?? '').replace(',', '.'));
                 const b = Number(String(cond.valor2 ?? '').replace(',', '.'));
                 if (Number.isFinite(num)) {
@@ -7951,7 +7963,9 @@ useEffect(() => {
           // por umbral
           const cond = col.avisoCondicion;
           if (cond && cond.operador) {
-            const num = Number(valor.replace(',', '.').replace('%', ''));
+            const crudoC = valor.replace(',', '.').replace('%', '');
+            const mhC = crudoC.match(/^(\d{1,2}):(\d{2})/);
+            const num = mhC ? Number(mhC[1]) + (Number(mhC[2]) / 60) : Number(crudoC);
             const a = Number(String(cond.valor ?? '').replace(',', '.'));
             const b = Number(String(cond.valor2 ?? '').replace(',', '.'));
             if (Number.isFinite(num)) {
