@@ -11,6 +11,7 @@ import AlertasPorPlantilla from '../components/AlertasPorPlantilla';
 // 🔧 Configuración por defecto guardada en localStorage hasta que el backend esté listo
 const ALERT_CONFIG_KEY = 'frigolab_alert_config';
 const ALERT_HISTORY_KEY = 'frigolab_alert_history';
+const ALERTAS_POR_PAGINA = 50;
 
 const DEFAULT_CONFIG = {
   enableMissingFormAlerts: true,
@@ -47,6 +48,9 @@ export default function AlertManagement() {
   // pantalla filtraba por el correo del que estaba logueado y, como solo
   // entra admin/supervisor, parecía que no había ninguna.
   const [verTodas, setVerTodas] = useState(true);
+  // Rango de fechas para la lista: por defecto el ÚLTIMO DÍA (hoy y ayer)
+  const [rangoAlertas, setRangoAlertas] = useState('dia');
+  const [paginaAlerta, setPaginaAlerta] = useState(1);
   const [testEmail, setTestEmail] = useState('');
   const [configSaved, setConfigSaved] = useState(false);
   const [enviandoResumen, setEnviandoResumen] = useState(false);
@@ -463,6 +467,25 @@ export default function AlertManagement() {
   );
   const alertasVisibles = verTodas ? activeAlerts : misAlertas;
 
+  // Filtro por rango: 'dia' = últimas 24 h, 'hoy' = desde las 00:00, 'semana' = 7 días, 'todo'
+  const ahoraMs = Date.now();
+  const inicioHoy = new Date(); inicioHoy.setHours(0, 0, 0, 0);
+  const enRango = (fecha) => {
+    const t = new Date(fecha || 0).getTime();
+    if (!Number.isFinite(t)) return false;
+    if (rangoAlertas === 'todo') return true;
+    if (rangoAlertas === 'hoy') return t >= inicioHoy.getTime();
+    if (rangoAlertas === 'semana') return ahoraMs - t <= 7 * 24 * 60 * 60 * 1000;
+    return ahoraMs - t <= 24 * 60 * 60 * 1000; // 'dia' = últimas 24 h
+  };
+  const alertasEnRango = alertasVisibles.filter(a => enRango(a.createdDate || a.createdAt || a.fecha));
+  const totalPaginas = Math.max(1, Math.ceil(alertasEnRango.length / ALERTAS_POR_PAGINA));
+  const paginaSegura = Math.min(paginaAlerta, totalPaginas);
+  const alertasPagina = alertasEnRango.slice((paginaSegura - 1) * ALERTAS_POR_PAGINA, paginaSegura * ALERTAS_POR_PAGINA);
+
+  // (se reinicia la página al cambiar de filtro o de pestaña)
+  useEffect(() => { setPaginaAlerta(1); }, [rangoAlertas, verTodas]);
+
   return (
     <div className="alert-management">
       {/* Header */}
@@ -584,7 +607,49 @@ export default function AlertManagement() {
               </div>
             </div>
 
-            {alertasVisibles.length === 0 ? (
+            {/* Rango de fechas: por defecto se muestran las del ÚLTIMO DÍA */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
+              <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 700 }}>📅 Mostrar:</span>
+              {[
+                { id: 'hoy', t: 'Hoy' },
+                { id: 'dia', t: 'Último día (24 h)' },
+                { id: 'semana', t: 'Última semana' },
+                { id: 'todo', t: 'Todo' },
+              ].map(op => (
+                <button key={op.id} type="button" onClick={() => setRangoAlertas(op.id)}
+                  className={`tab-btn ${rangoAlertas === op.id ? 'active' : ''}`}
+                  style={{ padding: '5px 11px', fontSize: '12.5px' }}>
+                  {op.t}
+                </button>
+              ))}
+              <span style={{ marginLeft: 'auto', fontSize: '12.5px', color: '#64748b' }}>
+                {alertasEnRango.length} alerta(s) · página {paginaSegura} de {totalPaginas}
+              </span>
+            </div>
+
+            {alertasEnRango.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                <button type="button" disabled={paginaSegura <= 1} onClick={() => setPaginaAlerta(paginaSegura - 1)}
+                  className="btn-secondary" style={{ padding: '5px 12px' }}>◀ Anterior</button>
+                {Array.from({ length: Math.min(totalPaginas, 7) }, (_, k) => {
+                  const inicio = Math.max(1, Math.min(paginaSegura - 3, totalPaginas - 6));
+                  const n = inicio + k;
+                  if (n > totalPaginas) return null;
+                  return (
+                    <button key={n} type="button" onClick={() => setPaginaAlerta(n)}
+                      className={`tab-btn ${paginaSegura === n ? 'active' : ''}`}
+                      style={{ padding: '5px 10px', fontSize: '12.5px', minWidth: '34px' }}>{n}</button>
+                  );
+                })}
+                <button type="button" disabled={paginaSegura >= totalPaginas} onClick={() => setPaginaAlerta(paginaSegura + 1)}
+                  className="btn-secondary" style={{ padding: '5px 12px' }}>Siguiente ▶</button>
+                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                  (mostrando {ALERTAS_POR_PAGINA} por página)
+                </span>
+              </div>
+            )}
+
+            {alertasEnRango.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-icon">✅</div>
                 <h3>{verTodas ? 'No hay alertas activas' : 'No tenés alertas dirigidas a tu correo'}</h3>
@@ -603,7 +668,7 @@ export default function AlertManagement() {
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
                     {Object.entries(
-                      alertasVisibles.reduce((acc, alert) => {
+                      alertasEnRango.reduce((acc, alert) => {
                         const typeLabel = alert.type === 'missing_form' ? 'Llenados Faltantes' : 
                                           alert.type === 'pending_signature' ? 'Firmas Pendientes' : 'Alertas';
                         const formIdentifier = alert.formCode || (alert.title && alert.title.split(' - ')[1]) || 'General';
@@ -631,13 +696,13 @@ export default function AlertManagement() {
                       Estos resúmenes se envían por correo según la frecuencia configurada.
                     </span>
                     <span style={{ fontSize: '0.95rem', color: '#334155', fontWeight: '600' }}>
-                      Total Acumulado: <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '1.2rem', marginLeft: '6px' }}>{alertasVisibles.length}</span>
+                      Total en el rango: <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '1.2rem', marginLeft: '6px' }}>{alertasEnRango.length}</span>
                     </span>
                   </div>
                 </div>
 
                 <div className="alerts-grid">
-                {alertasVisibles.map(alert => (
+                {alertasPagina.map(alert => (
                   <div key={alert.id} className={`alert-card ${alert.priority}`}>
                     <div className="alert-header">
                       <div className="alert-type">
