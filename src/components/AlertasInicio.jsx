@@ -34,12 +34,13 @@ export default function AlertasInicio() {
           });
           if (rh.ok) {
             const hj = await rh.json();
-            const lista = Array.isArray(hj) ? hj : (hj?.$values || hj?.datos || []);
+            const lista = Array.isArray(hj) ? hj
+              : (hj?.$values || hj?.datos || hj?.data || hj?.alertas || hj?.items || []);
             if (vigente) {
               setAvisos((Array.isArray(lista) ? lista : []).slice(0, 10).map(a => ({
-                formCode: a.formCode ?? a.FormCode,
-                fecha: a.createdDate ?? a.CreatedDate,
-                mensaje: a.message ?? a.Message,
+                formCode: a.formCode ?? a.FormCode ?? a.formID ?? a.FormId,
+                fecha: a.createdDate ?? a.CreatedDate ?? a.fecha,
+                mensaje: a.message ?? a.Message ?? a.mensaje,
               })));
             }
           }
@@ -52,13 +53,17 @@ export default function AlertasInicio() {
   }, []);
 
   if (!resumen) return null;
+  // El backend serializa con $values (ReferenceHandler.Preserve): las listas
+  // llegan como { $id, $values: [...] }. Sin desenvolver, recientes y porTipo
+  // quedaban vacíos y el recuadro solo mostraba el contador.
+  const desenvolver = (v) => (Array.isArray(v) ? v : (v && Array.isArray(v.$values) ? v.$values : []));
   const total = Number(resumen.total || 0);
-  const recientes = Array.isArray(resumen.recientes) ? resumen.recientes : [];
+  const recientes = desenvolver(resumen.recientes);
   // ⚠️ Avisos de formularios (opción marcada / umbral) primero: son los que
   // importan y si no, las alertas de firmas los tapan.
   // (avisos viene del historial; el resumen puede o no traerlo)
 
-  const tipos = Array.isArray(resumen.porTipo) ? resumen.porTipo : [];
+  const tipos = desenvolver(resumen.porTipo);
   if (total === 0) {
     return (
       <section className="nov-inicio" aria-label="Alertas" style={{ borderLeft: '6px solid #16a34a' }}>
