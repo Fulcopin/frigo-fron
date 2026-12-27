@@ -1128,16 +1128,36 @@ function ExpandedModal({ ind, data, tabLabel, onClose }) {
 
 // Selector Formulario → Tabla → Columna + Agregación (reutilizable para simple y para cada término)
 function FormTableCols({ data, value, onChange, showAgg }) {
+  // 🏭 Filtro por PROCESO: muestra solo los formularios que son de ese proceso
+  // (así se puede ver el proceso completo y elegir sus tablas/columnas sin ir
+  // formulario por formulario). El valor guardado no cambia: es solo el
+  // selector, sigue guardándose el nombre del formulario.
+  const [proceso, setProceso] = useState('');
+  const formularios = useMemo(() => {
+    const todos = listForms(data);
+    if (!proceso) return todos;
+    const delProceso = new Set(
+      (data.forms || []).filter(f => procesoOf(f) === proceso).map(f => formName(f))
+    );
+    return todos.filter(f => delProceso.has(f.nombre));
+  }, [data, proceso]);
   const tables = useMemo(() => listTables(data, value.formName || TAB), [data, value.formName]);
   const cols = useMemo(() => columnsForScope(data, value.formName || TAB, value.tableName || ALL), [data, value.formName, value.tableName]);
   return (
     <>
       <label className="ind-field">
+        <span>Proceso</span>
+        <select value={proceso} onChange={e => setProceso(e.target.value)}>
+          <option value="">— Todos los procesos —</option>
+          {listProcesos(data).map(p => <option key={p} value={p}>{p}</option>)}
+        </select>
+      </label>
+      <label className="ind-field">
         <span>Formulario</span>
         <select value={value.formName || TAB} onChange={e => onChange({ formName: e.target.value })}>
           <option value={TAB}>◆ El de la pestaña (hereda)</option>
           <option value={ALL}>★ Todos</option>
-          {listForms(data).map(f => <option key={f.nombre} value={f.nombre}>{f.etiqueta}</option>)}
+          {formularios.map(f => <option key={f.nombre} value={f.nombre}>{f.etiqueta}</option>)}
         </select>
       </label>
       <label className="ind-field">
