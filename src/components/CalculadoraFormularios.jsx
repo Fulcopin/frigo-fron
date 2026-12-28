@@ -557,6 +557,8 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   // se pueden apagar para buscar en todo el histórico.
   const [soloFecha, setSoloFecha] = useState(false);
   const [soloActividad, setSoloActividad] = useState(false);
+  // 👥 Solo formularios de Control del Personal (nombre/código con PERSONAL)
+  const [soloPersonal, setSoloPersonal] = useState(false);
 
   // Filtra las FILAS de la tabla por su columna de proceso, no los formularios.
   // Arranca prendido: traer filas de otros procesos es el error más caro y se
@@ -584,8 +586,9 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
     }
     if (soloActividad && actividad
         && !formCorrespondeAFila(f, actividad, idxActividades, ambitoCamaron)) return false;
+    if (soloPersonal && !esFormDePersonal(f)) return false;
     return true;
-  }), [forms, soloFecha, fechaPlan, soloActividad, actividad, idxActividades, ambitoCamaron]);
+  }), [forms, soloFecha, fechaPlan, soloActividad, actividad, soloPersonal, idxActividades, ambitoCamaron]);
 
   // ── CONFIGURAR AUNQUE ESE DÍA NO TENGA NADA ─────────────────────────────────
   //
@@ -599,6 +602,14 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   // usa los formularios que le corresponden: si ese día no tiene, da cero.
   const sinDatosConFiltros = formsFiltrados.length === 0 && forms.length > 0;
   const formsBase = sinDatosConFiltros ? forms : formsFiltrados;
+
+  /** Formulario de «Control del Personal» (nombre o código con PERSONAL). */
+  function esFormDePersonal(f) {
+    return /PERSONAL/i.test(`${f?.templateName || ''} ${f?.templateCode || ''} ${f?.templateNombre || ''}`);
+  }
+
+  /** Cuántos formularios son de Control del Personal (para el rótulo). */
+  const conPersonal = useMemo(() => forms.filter(esFormDePersonal).length, [forms]);
 
   /** Cuántos formularios tienen la actividad de la fila (para el rótulo). */
   const conActividad = useMemo(
@@ -874,7 +885,7 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
         {/* Filtros base: la calculadora arranca ya acotada al día del plan y a
             la actividad de la fila — sin poner fechas ni filtros a mano. Cada
             uno se puede apagar para ampliar la búsqueda. */}
-        {!cargando && (fechaPlan || actividad) && (
+        {!cargando && (
           <div style={{ marginTop: '10px', padding: '10px 12px', background: '#eef2ff', border: '1.5px solid #c7d2fe', borderRadius: '10px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px', fontSize: '12.5px' }}>
             {fechaPlan && (
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 600, color: '#3730a3' }}>
@@ -901,6 +912,14 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
                 ⚙️ Solo filas con proceso «{actividad}»
               </label>
             )}
+            <label
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 600, color: '#0f766e' }}
+              title="Se queda solo con los formularios de Control del Personal (FOR-PD-15 CONTROL DE PRODUCTIVIDAD - PERSONAL y similares)."
+            >
+              <input type="checkbox" checked={soloPersonal} onChange={e => setSoloPersonal(e.target.checked)} />
+              👥 Control del Personal por formulario
+              <span style={{ fontWeight: 400, color: '#0d9488' }}>({conPersonal} form)</span>
+            </label>
             <span style={{ marginLeft: 'auto', fontWeight: 700, color: '#4338ca' }}>
               {formsFiltrados.length} de {forms.length} formularios
             </span>
