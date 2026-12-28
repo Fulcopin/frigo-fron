@@ -557,8 +557,8 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   // se pueden apagar para buscar en todo el histórico.
   const [soloFecha, setSoloFecha] = useState(false);
   const [soloActividad, setSoloActividad] = useState(false);
-  // 👥 Solo formularios de Control del Personal (nombre/código con PERSONAL)
-  const [soloPersonal, setSoloPersonal] = useState(false);
+  // 👥 Panel APARTE «Control del Personal por formulario» (no se combina con los filtros)
+  const [procesoPersonal, setProcesoPersonal] = useState('');
 
   // Filtra las FILAS de la tabla por su columna de proceso, no los formularios.
   // Arranca prendido: traer filas de otros procesos es el error más caro y se
@@ -586,9 +586,8 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
     }
     if (soloActividad && actividad
         && !formCorrespondeAFila(f, actividad, idxActividades, ambitoCamaron)) return false;
-    if (soloPersonal && !esFormDePersonal(f)) return false;
     return true;
-  }), [forms, soloFecha, fechaPlan, soloActividad, actividad, soloPersonal, idxActividades, ambitoCamaron]);
+  }), [forms, soloFecha, fechaPlan, soloActividad, actividad, idxActividades, ambitoCamaron]);
 
   // ── CONFIGURAR AUNQUE ESE DÍA NO TENGA NADA ─────────────────────────────────
   //
@@ -602,6 +601,44 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   // usa los formularios que le corresponden: si ese día no tiene, da cero.
   const sinDatosConFiltros = formsFiltrados.length === 0 && forms.length > 0;
   const formsBase = sinDatosConFiltros ? forms : formsFiltrados;
+
+  // 👥 CONTROL DEL PERSONAL POR FORMULARIO (panel aparte, no se mezcla con
+  // los filtros de arriba): junta TODOS los formularios de personal, saca los
+  // procesos distintos que aparecen en la columna configurada (TIPO DE PROCESO /
+  // PROCESO…) y muestra sus columnas.
+  const controlPersonal = useMemo(() => {
+    const esPersonal = (f) => /PERSONAL/i.test(`${f?.templateName || ''} ${f?.templateCode || ''} ${f?.templateNombre || ''}`);
+    const formularios = forms.filter(esPersonal);
+    const procesos = new Map();     // proceso -> { forms:Set, filas:n, columnas:Set }
+    const columnasPorProceso = new Map();
+    let columnasTabla = [];
+    for (const f of formularios) {
+      let body = [];
+      try { body = JSON.parse(f.bodyData || '[]'); } catch { continue; }
+      for (const el of (Array.isArray(body) ? body : [])) {
+        const filas = Array.isArray(el?.data) ? el.data : [];
+        if (!filas.length) continue;
+        const cols = Object.keys(filas[0] || {}).filter(k => !String(k).startsWith('_'));
+        const colProc = cols.find(k => /TIPO\s*DE\s*PROCESO|PROCESO/i.test(k));
+        if (!cols.length) continue;
+        columnasTabla = cols;
+        if (!colProc) continue;
+        for (const fila of filas) {
+          const val = String(fila?.[colProc] ?? '').trim();
+          if (!val) continue;
+          if (!procesos.has(val)) procesos.set(val, { forms: new Set(), filas: 0, columnas: new Set() });
+          const p = procesos.get(val);
+          p.forms.add(f.formID ?? f.id);
+          p.filas += 1;
+          cols.forEach(cc => p.columnas.add(cc));
+        }
+      }
+    }
+    const lista = [...procesos.entries()].map(([nombre, v]) => ({
+      nombre, forms: v.forms.size, filas: v.filas, columnas: [...v.columnas],
+    })).sort((a2, b2) => b2.filas - a2.filas);
+    return { formularios: formularios.length, procesos: lista, columnasTabla };
+  }, [forms]);
 
   /** Formulario de «Control del Personal» (nombre o código con PERSONAL). */
   function esFormDePersonal(f) {
@@ -912,14 +949,6 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
                 ⚙️ Solo filas con proceso «{actividad}»
               </label>
             )}
-            <label
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 600, color: '#0f766e' }}
-              title="Se queda solo con los formularios de Control del Personal (FOR-PD-15 CONTROL DE PRODUCTIVIDAD - PERSONAL y similares)."
-            >
-              <input type="checkbox" checked={soloPersonal} onChange={e => setSoloPersonal(e.target.checked)} />
-              👥 Control del Personal por formulario
-              <span style={{ fontWeight: 400, color: '#0d9488' }}>({conPersonal} form)</span>
-            </label>
             <span style={{ marginLeft: 'auto', fontWeight: 700, color: '#4338ca' }}>
               {formsFiltrados.length} de {forms.length} formularios
             </span>
@@ -955,7 +984,58 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
         {cargando && <div style={{ padding: '18px 0', color: '#64748b', fontSize: '13px' }}>⏳ Cargando formularios…</div>}
         {errorCarga && <div style={{ padding: '10px', background: '#fef2f2', color: '#b91c1c', borderRadius: '8px', fontSize: '12px', margin: '10px 0' }}>{errorCarga}</div>}
 
-        {!cargando && terminos.map((t, i) => {
+                {/* 👥 CONTROL DEL PERSONAL POR FORMULARIO: panel APARTE, no se combina
+            con los filtros de arriba. Muestra los procesos que aparecen en la
+            columna configurada (TIPO DE PROCESO / PROCESO) y sus columnas. */}
+        {!cargando && (
+          <details style={{ marginBottom: '10px', background: '#f0fdfa', border: '1.5px solid #99f6e4', borderRadius: '10px', padding: '8px 12px' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 800, color: '#0f766e', fontSize: '13px' }}>
+              👥 Control del Personal por formulario
+              <span style={{ fontWeight: 500, color: '#0d9488', marginLeft: '6px' }}>
+                ({controlPersonal.formularios} form · {controlPersonal.procesos.length} procesos)
+              </span>
+            </summary>
+            {controlPersonal.procesos.length === 0 ? (
+              <p style={{ fontSize: '12.5px', color: '#64748b', margin: '8px 0 2px' }}>
+                No se encontraron formularios de personal con una columna «TIPO DE PROCESO / PROCESO».
+              </p>
+            ) : (
+              <>
+                <p style={{ fontSize: '12px', color: '#475569', margin: '8px 0 6px' }}>
+                  Procesos disponibles según la columna <strong>{controlPersonal.columnasTabla?.find(x => /PROCESO/i.test(x)) || 'TIPO DE PROCESO'}</strong>.
+                  Elegí uno para ver sus columnas:
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {controlPersonal.procesos.map(pr => (
+                    <button key={pr.nombre} type="button"
+                      onClick={() => setProcesoPersonal(procesoPersonal === pr.nombre ? '' : pr.nombre)}
+                      style={procesoPersonal === pr.nombre
+                        ? { background: '#0f766e', color: '#fff', border: 'none', borderRadius: '14px', padding: '4px 11px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }
+                        : { background: '#fff', color: '#0f766e', border: '1px solid #5eead4', borderRadius: '14px', padding: '4px 11px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                      {pr.nombre} <span style={{ opacity: 0.75 }}>({pr.filas})</span>
+                    </button>
+                  ))}
+                </div>
+                {procesoPersonal && (() => {
+                  const pr = controlPersonal.procesos.find(x => x.nombre === procesoPersonal);
+                  if (!pr) return null;
+                  return (
+                    <div style={{ marginTop: '10px', background: '#fff', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f766e' }}>
+                        {pr.nombre} · {pr.forms} formulario(s) · {pr.filas} fila(s)
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#334155', marginTop: '6px', lineHeight: 1.6 }}>
+                        <strong>Columnas:</strong> {pr.columnas.join(' · ')}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+          </details>
+        )}
+
+{!cargando && terminos.map((t, i) => {
           const res = resultados[i] || { valor: 0, forms: 0, filas: 0 };
           const tablas = tablasParaTermino(t);
           const columnas = columnasParaTermino(t);
