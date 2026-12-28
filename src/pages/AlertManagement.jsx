@@ -487,8 +487,6 @@ export default function AlertManagement() {
   const paginaSegura = Math.min(paginaAlerta, totalPaginas);
   const alertasPagina = alertasEnRango.slice((paginaSegura - 1) * ALERTAS_POR_PAGINA, paginaSegura * ALERTAS_POR_PAGINA);
 
-  // (se reinicia la página al cambiar de filtro o de pestaña)
-  useEffect(() => { setPaginaAlerta(1); }, [rangoAlertas, verTodas]);
 
   return (
     <div className="alert-management">
@@ -593,7 +591,7 @@ export default function AlertManagement() {
               <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
                 <button
                   type="button"
-                  onClick={() => setVerTodas(true)}
+                  onClick={() => { setVerTodas(true); setPaginaAlerta(1); }}
                   className={`tab-btn ${verTodas ? 'active' : ''}`}
                   style={{ padding: '6px 12px', fontSize: '12.5px' }}
                 >
@@ -601,7 +599,7 @@ export default function AlertManagement() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setVerTodas(false)}
+                  onClick={() => { setVerTodas(false); setPaginaAlerta(1); }}
                   className={`tab-btn ${!verTodas ? 'active' : ''}`}
                   style={{ padding: '6px 12px', fontSize: '12.5px' }}
                   title={miEmail ? `Solo las dirigidas a ${miEmail}` : 'Tu usuario no tiene correo cargado'}
@@ -620,7 +618,7 @@ export default function AlertManagement() {
                 { id: 'semana', t: 'Última semana' },
                 { id: 'todo', t: 'Todo' },
               ].map(op => (
-                <button key={op.id} type="button" onClick={() => setRangoAlertas(op.id)}
+                <button key={op.id} type="button" onClick={() => { setRangoAlertas(op.id); setPaginaAlerta(1); }}
                   className={`tab-btn ${rangoAlertas === op.id ? 'active' : ''}`}
                   style={{ padding: '5px 11px', fontSize: '12.5px' }}>
                   {op.t}
