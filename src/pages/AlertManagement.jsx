@@ -196,7 +196,7 @@ export default function AlertManagement() {
           let allUserAlerts = [];
           
           // A) Traer alertas reales del backend (ej. para SGI/Supervisores)
-          const alertsResponse = await fetch(`${API_BASE_URL}/Alerts/active`);
+          const alertsResponse = await fetch(`${API_BASE_URL}/Alerts/active?limit=2000`);
           if (alertsResponse.ok) {
             const alertsData = await alertsResponse.json();
             const alerts = Array.isArray(alertsData) ? alertsData : alertsData.$values || [];
@@ -211,9 +211,13 @@ export default function AlertManagement() {
             allUserAlerts = [...userAlerts];
           }
 
-          // B) Traer Formularios Llenos para buscar firmas pendientes REALES del usuario actual
-          const formsResponse = await fetch(`${API_BASE_URL}/FilledForms`);
-          if (formsResponse.ok) {
+          // B) Firmas pendientes del usuario actual: se calculan del lado del
+          // navegador solo para usuarios que no son SGI (el admin ya recibe
+          // las alertas reales de firma). Antes se bajaban TODOS los
+          // formularios completos (5.000+, varios MB) en cada carga y la
+          // pantalla tardaba muchísimo / se colgaba al paginar.
+          const formsResponse = isSGI ? null : await fetch(`${API_BASE_URL}/FilledForms`);
+          if (formsResponse && formsResponse.ok) {
             let formsData = await formsResponse.json();
             const allForms = Array.isArray(formsData) ? formsData : formsData.$values || [];
             
@@ -256,7 +260,7 @@ export default function AlertManagement() {
 
       // 3. Cargar historial desde backend real
       try {
-        const historyResponse = await fetch(`${API_BASE_URL}/Alerts/history`);
+        const historyResponse = await fetch(`${API_BASE_URL}/Alerts/history?limit=500`);
         if (historyResponse.ok) {
           const historyData = await historyResponse.json();
           setAlertHistory(Array.isArray(historyData) ? historyData : historyData.$values || []);
