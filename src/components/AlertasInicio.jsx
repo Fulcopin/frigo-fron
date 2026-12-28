@@ -128,27 +128,27 @@ export default function AlertasInicio() {
         </p>
       )}
 
-      {avisosRango.slice(0, MAXIMO * 3).map((a, i) => (
-        <div key={`av-${a.formCode}-${i}`} style={{ background: '#fff7ed', border: '1px solid #fdba74', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#9a3412' }}>
+      {avisosRango.slice(0, MAXIMO).map((a, i) => (
+        <div key={`av-${a.formCode}-${i}`} style={{ background: '#fff7ed', border: '1px solid #fdba74', borderRadius: '7px', padding: '4px 8px', marginBottom: '4px' }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#9a3412' }}>
             ⚠️ {a.formCode || 'Aviso'}
             {a.fecha && <span style={{ fontWeight: 500, color: '#b45309', marginLeft: '8px' }}>
               {new Date(a.fecha).toLocaleDateString('es-ES')}
             </span>}
           </div>
-          <div style={{ fontSize: '0.85rem', color: '#334155' }}>{(a.mensaje || '').slice(0, 160)}</div>
+          <div style={{ fontSize: '0.76rem', color: '#334155', lineHeight: 1.25 }}>{(a.mensaje || '').slice(0, 90)}</div>
         </div>
       ))}
 
       {recientes.slice(0, avisosRango.length > 0 ? 1 : MAXIMO).map((a, i) => (
-        <div key={`${a.formCode}-${i}`} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#991b1b' }}>
+        <div key={`${a.formCode}-${i}`} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '7px', padding: '4px 8px', marginBottom: '4px' }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#991b1b' }}>
             {a.formCode || 'Alerta'}
             {a.fecha && <span style={{ fontWeight: 500, color: '#b45309', marginLeft: '8px' }}>
               {new Date(a.fecha).toLocaleDateString('es-ES')}
             </span>}
           </div>
-          <div style={{ fontSize: '0.85rem', color: '#334155' }}>{(a.mensaje || '').slice(0, 160)}</div>
+          <div style={{ fontSize: '0.76rem', color: '#334155', lineHeight: 1.25 }}>{(a.mensaje || '').slice(0, 90)}</div>
         </div>
       ))}
 
