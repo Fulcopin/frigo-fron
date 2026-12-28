@@ -14,6 +14,8 @@ export default function AlertasInicio() {
   const [resumen, setResumen] = useState(null);
   // ⚠️ Avisos de formularios (opción marcada / umbral), aparte del resumen.
   const [avisos, setAvisos] = useState([]);
+  // 📅 Rango para ver los avisos: hoy / ayer / semana / todo
+  const [rango, setRango] = useState('hoy');
 
   useEffect(() => {
     let vigente = true;
@@ -29,7 +31,7 @@ export default function AlertasInicio() {
         // Los avisos de formularios: se piden aparte al historial por tipo
         // (asi se ven aunque el servidor todavia no mande 'avisos' en el resumen)
         try {
-          const rh = await fetch(`${API_BASE_URL}/Alerts/history?type=aviso_opcion&limit=10`, {
+          const rh = await fetch(`${API_BASE_URL}/Alerts/history?type=aviso_opcion&limit=200`, {
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
           if (rh.ok) {
@@ -37,7 +39,7 @@ export default function AlertasInicio() {
             const lista = Array.isArray(hj) ? hj
               : (hj?.$values || hj?.datos || hj?.data || hj?.alertas || hj?.items || []);
             if (vigente) {
-              setAvisos((Array.isArray(lista) ? lista : []).slice(0, 10).map(a => ({
+              setAvisos((Array.isArray(lista) ? lista : []).slice(0, 200).map(a => ({
                 formCode: a.formCode ?? a.FormCode ?? a.formID ?? a.FormId,
                 fecha: a.createdDate ?? a.CreatedDate ?? a.fecha,
                 mensaje: a.message ?? a.Message ?? a.mensaje,
@@ -64,6 +66,22 @@ export default function AlertasInicio() {
   // (avisos viene del historial; el resumen puede o no traerlo)
 
   const tipos = desenvolver(resumen.porTipo);
+
+  // 📅 Los avisos se filtran por fecha: hoy / ayer / ultima semana / todo
+  const dentroDeRango = (fecha) => {
+    if (rango === 'todo') return true;
+    const t = new Date(fecha || 0).getTime();
+    if (!Number.isFinite(t)) return false;
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    if (rango === 'hoy') return t >= hoy.getTime();
+    if (rango === 'ayer') {
+      const ayer = new Date(hoy); ayer.setDate(ayer.getDate() - 1);
+      return t >= ayer.getTime() && t < hoy.getTime();
+    }
+    if (rango === 'semana') return t >= hoy.getTime() - 6 * 24 * 60 * 60 * 1000;
+    return true;
+  };
+  const avisosRango = avisos.filter(a => dentroDeRango(a.fecha));
   if (total === 0) {
     return (
       <section className="nov-inicio" aria-label="Alertas" style={{ borderLeft: '6px solid #16a34a' }}>
@@ -87,7 +105,30 @@ export default function AlertasInicio() {
         </div>
       </div>
 
-      {avisos.slice(0, MAXIMO).map((a, i) => (
+      <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '8px' }}>
+        <span style={{ fontSize: '12px', color: '#475569', fontWeight: 700, alignSelf: 'center' }}>📅 Avisos:</span>
+        {[
+          { id: 'hoy', t: 'Hoy' },
+          { id: 'ayer', t: 'Ayer' },
+          { id: 'semana', t: 'Semana' },
+          { id: 'todo', t: 'Todo' },
+        ].map(op => (
+          <button key={op.id} type="button" onClick={() => setRango(op.id)}
+            style={rango === op.id
+              ? { background: '#ea580c', color: '#fff', border: 'none', borderRadius: '14px', padding: '3px 10px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }
+              : { background: '#fff', color: '#9a3412', border: '1px solid #fdba74', borderRadius: '14px', padding: '3px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+            {op.t}
+          </button>
+        ))}
+      </div>
+
+      {avisosRango.length === 0 && (
+        <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 8px' }}>
+          Sin avisos de formulario en este rango (📅 {rango === 'hoy' ? 'hoy' : rango === 'ayer' ? 'ayer' : rango === 'semana' ? 'última semana' : 'todo'}).
+        </p>
+      )}
+
+      {avisosRango.slice(0, MAXIMO * 3).map((a, i) => (
         <div key={`av-${a.formCode}-${i}`} style={{ background: '#fff7ed', border: '1px solid #fdba74', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#9a3412' }}>
             ⚠️ {a.formCode || 'Aviso'}
@@ -99,7 +140,7 @@ export default function AlertasInicio() {
         </div>
       ))}
 
-      {recientes.slice(0, avisos.length > 0 ? 1 : MAXIMO).map((a, i) => (
+      {recientes.slice(0, avisosRango.length > 0 ? 1 : MAXIMO).map((a, i) => (
         <div key={`${a.formCode}-${i}`} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '8px 10px', marginBottom: '6px' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#991b1b' }}>
             {a.formCode || 'Alerta'}
