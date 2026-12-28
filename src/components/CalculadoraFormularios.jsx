@@ -114,6 +114,21 @@ export function actividadDe(form) {
  */
 const CLAVES_ACTIVIDAD = /(actividad|tipo\s*de\s*proceso|proceso)/;
 
+/** Texto crudo de actividad/tipo de proceso del encabezado (aunque no esté en
+ *  el catálogo): p. ej. «Tipo de proceso: Cambio de Cajas», que se escribe a mano. */
+export function actividadCrudaDelEncabezado(form) {
+  const hdr = headerDe(form);
+  if (!hdr || typeof hdr !== 'object') return '';
+  const est = String(hdr[CAMPO_ACTIVIDAD] ?? '').trim();
+  if (est) return est;
+  for (const [clave, valor] of Object.entries(hdr)) {
+    if (!CLAVES_ACTIVIDAD.test(norm(clave))) continue;
+    const texto = String(valor ?? '').trim();
+    if (texto) return texto;
+  }
+  return '';
+}
+
 export function actividadDelEncabezado(form) {
   const hdr = headerDe(form);
   if (!hdr || typeof hdr !== 'object') return '';
@@ -226,7 +241,12 @@ export function formCorrespondeAFila(form, delPlan, idx, ambitoCamaron = null) {
   } else {
     const coincideActividad = actividadesDePlantilla(form, idx)
       .some(a => normActividad(a) === delPlanNorm);
-    if (!coincideActividad) return false;
+    if (!coincideActividad) {
+      // La plantilla no la declara: se acepta lo que diga el encabezado en
+      // «Tipo de proceso / Actividad» (texto escrito a mano, ej. «Cambio de Cajas»).
+      const cruda = actividadCrudaDelEncabezado(form);
+      if (!(cruda && normActividad(cruda) === delPlanNorm)) return false;
+    }
   }
 
   // Desempate por especie solo en las actividades que están en los dos
