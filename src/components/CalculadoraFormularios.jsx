@@ -558,7 +558,7 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   const [soloFecha, setSoloFecha] = useState(false);
   const [soloActividad, setSoloActividad] = useState(false);
   // 👥 Panel APARTE «Control del Personal por formulario» (no se combina con los filtros)
-  const [procesoPersonal, setProcesoPersonal] = useState('');
+  const [procesosPersonal, setProcesosPersonal] = useState([]); // 👥 varios procesos a la vez
 
   // Filtra las FILAS de la tabla por su columna de proceso, no los formularios.
   // Arranca prendido: traer filas de otros procesos es el error más caro y se
@@ -1008,24 +1008,30 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                   {controlPersonal.procesos.map(pr => (
                     <button key={pr.nombre} type="button"
-                      onClick={() => setProcesoPersonal(procesoPersonal === pr.nombre ? '' : pr.nombre)}
-                      style={procesoPersonal === pr.nombre
+                      onClick={() => setProcesosPersonal(prev => prev.includes(pr.nombre) ? prev.filter(x => x !== pr.nombre) : [...prev, pr.nombre])}
+                      style={procesosPersonal.includes(pr.nombre)
                         ? { background: '#0f766e', color: '#fff', border: 'none', borderRadius: '14px', padding: '4px 11px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }
                         : { background: '#fff', color: '#0f766e', border: '1px solid #5eead4', borderRadius: '14px', padding: '4px 11px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                       {pr.nombre} <span style={{ opacity: 0.75 }}>({pr.filas})</span>
                     </button>
                   ))}
                 </div>
-                {procesoPersonal && (() => {
-                  const pr = controlPersonal.procesos.find(x => x.nombre === procesoPersonal);
-                  if (!pr) return null;
+                {procesosPersonal.length > 0 && (() => {
+                  const elegidos = controlPersonal.procesos.filter(x => procesosPersonal.includes(x.nombre));
+                  if (elegidos.length === 0) return null;
+                  const colsUnion = [...new Set(elegidos.flatMap(x => x.columnas))];
+                  const filas = elegidos.reduce((n, x) => n + x.filas, 0);
                   return (
                     <div style={{ marginTop: '10px', background: '#fff', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px' }}>
                       <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f766e' }}>
-                        {pr.nombre} · {pr.forms} formulario(s) · {pr.filas} fila(s)
+                        Elegidos: {elegidos.map(x => x.nombre).join(' + ')} · {filas} fila(s)
                       </div>
                       <div style={{ fontSize: '12px', color: '#334155', marginTop: '6px', lineHeight: 1.6 }}>
-                        <strong>Columnas:</strong> {pr.columnas.join(' · ')}
+                        <strong>Columnas:</strong> {colsUnion.join(' · ')}
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '6px' }}>
+                        Para sumar/promediar estos procesos: marcá los que quieras y en «SOLO FILAS DONDE…» filtrá
+                        TIPO DE PROCESO contiene cada uno (uno por filtro), o usá «+ Agregar término» para varias columnas.
                       </div>
                     </div>
                   );
