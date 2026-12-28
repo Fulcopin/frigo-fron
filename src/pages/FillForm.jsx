@@ -7876,6 +7876,14 @@ useEffect(() => {
         const codigoTpl = selectedTemplate?.codigo || selectedTemplate?.templateID || '';
         const norm = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const avisos = [];
+        // Numero de un texto: acepta "6 °C", "6,5%", "04:30" (hora)...
+        const aNumero = (valor) => {
+          const s0 = String(valor ?? '').trim().replace(',', '.').replace('%', '').replace(/\s/g, '');
+          const mh = s0.match(/^(\d{1,2}):(\d{2})/);
+          if (mh) return Number(mh[1]) + (Number(mh[2]) / 60);
+          const m = s0.match(/-?\d+(?:\.\d+)?/);
+          return m ? Number(m[0]) : NaN;
+        };
         (Array.isArray(bodyData) ? bodyData : []).forEach((bloque, bi) => {
           const cols = els[bi]?.columns || [];
           const filas = Array.isArray(bloque?.data) ? bloque.data : [];
@@ -7913,9 +7921,7 @@ useEffect(() => {
               if (cond && cond.operador) {
                 // Numero, con coma o %, y tambien HORA (04:30 → 4.5) para que
                 // el umbral funcione en columnas de tipo Hora.
-                const crudo = String(v).trim().replace(',', '.').replace('%', '');
-                const mh = crudo.match(/^(\d{1,2}):(\d{2})/);
-                const num = mh ? Number(mh[1]) + (Number(mh[2]) / 60) : Number(crudo);
+                const num = aNumero(v);
                 const a = Number(String(cond.valor ?? '').replace(',', '.'));
                 const b = Number(String(cond.valor2 ?? '').replace(',', '.'));
                 if (Number.isFinite(num)) {
@@ -7963,9 +7969,7 @@ useEffect(() => {
           // por umbral
           const cond = col.avisoCondicion;
           if (cond && cond.operador) {
-            const crudoC = valor.replace(',', '.').replace('%', '');
-            const mhC = crudoC.match(/^(\d{1,2}):(\d{2})/);
-            const num = mhC ? Number(mhC[1]) + (Number(mhC[2]) / 60) : Number(crudoC);
+            const num = aNumero(valor);
             const a = Number(String(cond.valor ?? '').replace(',', '.'));
             const b = Number(String(cond.valor2 ?? '').replace(',', '.'));
             if (Number.isFinite(num)) {
