@@ -14,6 +14,7 @@ import { fetchUsers, filterUsersByPuesto } from "../services/userService"
 import authService from "../services/authService"
 import "./FillForm.css" // Reutilizamos los estilos de FillForm
 import { loadFormForEdit, updateFilledForm, autosaveForm } from "../utils/filledFormsUtils"
+import { registrarAvisosConfigurados } from "../utils/avisosFormulario"
 import { validarHorariosFormulario } from "../utils/validarHorarios"
 import { revisarCoherenciaHoraria } from "../utils/coherenciaHoraria"
 import FirmaCelda from "../components/FirmaCelda"
@@ -770,6 +771,17 @@ function EditFilledForm() {
       }, 3000);
 
       console.log('✅ Formulario actualizado:', result);
+
+      // ⚠️ Avisos configurados en la plantilla (opción / umbral). Antes solo
+      // los registraba Llenar Formulario: al EDITAR un formulario existente
+      // no se creaba ninguna alerta (por eso editar con 6 no salía).
+      registrarAvisosConfigurados({
+        apiBase: API_BASE_URL,
+        template,
+        headerData: updateData.headerData,
+        bodyData: updateData.bodyData,
+        formId: filledForm.formID || id,
+      }).catch(() => {});
 
     } catch (err) {
       console.error('❌ Error al actualizar:', err);
