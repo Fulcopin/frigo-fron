@@ -572,6 +572,8 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   const [cpOp, setCpOp] = useState('suma');
   const [cpProceso, setCpProceso] = useState('');
   const [cpCargando, setCpCargando] = useState(false);
+  const [cpCol2, setCpCol2] = useState('');
+  const [cpOp2, setCpOp2] = useState('+');
   // 📅 Fecha del panel Control del Personal: por defecto HOY (solo del día)
   const [cpDesde, setCpDesde] = useState(new Date().toISOString().slice(0, 10));
   const [cpHasta, setCpHasta] = useState(new Date().toISOString().slice(0, 10));
@@ -881,6 +883,30 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
     if (cpOp === 'max') return Math.max(...nums);
     if (cpOp === 'min') return Math.min(...nums);
     return nums.reduce((x, y) => x + y, 0);
+  })();
+
+  // Segunda columna de Control del Personal y operación entre las dos.
+  const cpValorDe = (col) => {
+    if (!col) return null;
+    const filas = cpFiltrado.filter(r => !cpProceso || String(r?.proceso ?? '') === cpProceso);
+    const nums = filas.map(r => Number(String(r?.[col] ?? '').replace(',', '.'))).filter(Number.isFinite);
+    if (cpOp === 'conteo') return filas.length;
+    if (nums.length === 0) return 0;
+    if (cpOp === 'promedio') return nums.reduce((x, y) => x + y, 0) / nums.length;
+    if (cpOp === 'max') return Math.max(...nums);
+    if (cpOp === 'min') return Math.min(...nums);
+    return nums.reduce((x, y) => x + y, 0);
+  };
+  const cpResultado2 = cpCol2 ? cpValorDe(cpCol2) : null;
+  const cpCombinado = (() => {
+    if (cpResultado === null) return null;
+    if (cpResultado2 === null) return cpResultado;
+    switch (cpOp2) {
+      case '-': return cpResultado - cpResultado2;
+      case '*': return cpResultado * cpResultado2;
+      case '/': return cpResultado2 === 0 ? 0 : cpResultado / cpResultado2;
+      default: return cpResultado + cpResultado2;
+    }
   })();
 
   // 👥 Al tocar un proceso en el panel: se toca el primer término con ese
@@ -1463,8 +1489,21 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
                 <option value="">— Todos los procesos —</option>
                 {cpProcesos.map(pr => <option key={pr} value={pr}>{pr}</option>)}
               </select>
+              <select value={cpOp2} onChange={e => setCpOp2(e.target.value)}
+                title="Operación con la segunda columna"
+                style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }}>
+                <option value="+">+</option>
+                <option value="-">−</option>
+                <option value="*">×</option>
+                <option value="/">÷</option>
+              </select>
+              <select value={cpCol2} onChange={e => setCpCol2(e.target.value)}
+                style={{ padding: '5px 8px', borderRadius: '6px', border: '1px dashed #5eead4', fontSize: '12.5px' }}>
+                <option value="">— 2da columna (opcional) —</option>
+                {cpColumnas.map(k => <option key={`b-${k}`} value={k}>{k}</option>)}
+              </select>
               <strong style={{ color: '#0f766e', fontSize: '14px' }}>
-                {cpResultado === null ? '—' : Number(cpResultado).toLocaleString('es-ES', { maximumFractionDigits: 2 })}
+                {cpCombinado === null ? '—' : Number(cpCombinado).toLocaleString('es-ES', { maximumFractionDigits: 2 })}
               </strong>
             </div>
           )}
@@ -1513,7 +1552,15 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
                     columna: cpCol, agregacion: cpOp, proceso: cpProceso,
                     filtros: [], desde: '', hasta: '', templateId: '', formId: '',
                   };
-                  onApply(Number(cpResultado.toFixed(decimales)), { terminos: [termPersonal], decimales });
+                  const terminosCp = [termPersonal];
+                  if (cpCol2 && cpResultado2 !== null) {
+                    terminosCp.push({
+                      id: `cp2-${Date.now()}`, op: cpOp2, personal: true,
+                      columna: cpCol2, agregacion: cpOp, proceso: cpProceso,
+                      filtros: [], desde: '', hasta: '', templateId: '', formId: '',
+                    });
+                  }
+                  onApply(Number((cpCombinado ?? cpResultado).toFixed(decimales)), { terminos: terminosCp, decimales });
                   return;
                 }
                 onApply(
