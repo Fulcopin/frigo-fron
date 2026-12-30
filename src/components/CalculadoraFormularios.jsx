@@ -811,6 +811,24 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
     return [...cols.values()];
   };
 
+  // 👥 Al tocar un proceso en el panel: se toca el primer término con ese
+  // proceso (filtro TIPO DE PROCESO contiene X), se apagan los filtros
+  // automáticos de la fila del plan que dejaban todo en cero y se avisa.
+  const elegirProcesoPersonal = (nombre) => {
+    setProcesosPersonal(prev => (prev.includes(nombre) ? prev.filter(x => x !== nombre) : [...prev, nombre]));
+    setSoloActividad(false);
+    setSoloFecha(false);
+    setTerminos(ts => {
+      const arr = ts.length ? ts : [terminoNuevo()];
+      const [primero, ...resto] = arr;
+      const filtros = [
+        ...(primero.filtros || []).filter(f => !f.patron),
+        { col: 'TIPO DE PROCESO', texto: nombre },
+      ];
+      return [{ ...primero, filtros }, ...resto];
+    });
+  };
+
   const setTermino = (id, cambios) =>
     setTerminos(ts => ts.map(t => (t.id === id ? { ...t, ...cambios } : t)));
 
@@ -1019,7 +1037,7 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                   {controlPersonal.procesos.map(pr => (
                     <button key={pr.nombre} type="button"
-                      onClick={() => setProcesosPersonal(prev => prev.includes(pr.nombre) ? prev.filter(x => x !== pr.nombre) : [...prev, pr.nombre])}
+                      onClick={() => elegirProcesoPersonal(pr.nombre)}
                       style={procesosPersonal.includes(pr.nombre)
                         ? { background: '#0f766e', color: '#fff', border: 'none', borderRadius: '14px', padding: '4px 11px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }
                         : { background: '#fff', color: '#0f766e', border: '1px solid #5eead4', borderRadius: '14px', padding: '4px 11px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
