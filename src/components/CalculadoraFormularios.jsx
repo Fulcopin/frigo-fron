@@ -1,4 +1,4 @@
-﻿import { docsFetch as fetch } from '../services/docsPermissions';
+import { docsFetch as fetch } from '../services/docsPermissions';
 /**
  * CalculadoraFormularios.jsx
  * ─────────────────────────────────────────────────────────────────────────────
@@ -539,7 +539,7 @@ const S = {
  *                              salió la celda. Desempata las 9 actividades que
  *                              existen en los dos catálogos (Empaque, Descarga…).
  */
-export default function CalculadoraFormularios({ open, onClose, onApply, destino = '', recetaInicial = null, fechaPlan = '', actividad = '', producto = '', clasif = '', ambitoCamaron = null }) {
+export default function CalculadoraFormularios({ open, onClose, onApply, destino = '', recetaInicial = null, fechaPlan = '', turno = '', actividad = '', producto = '', clasif = '', ambitoCamaron = null }) {
   const [forms, setForms] = useState([]);
   const [plantillas, setPlantillas] = useState([]);
 
@@ -702,14 +702,15 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
 
   useEffect(() => {
     if (!open) return;
-    // 👥 Control del Personal: por defecto SOLO EL DÍA DE HOY (o las fechas
-    // que el usuario elija en el panel).
+    // 👥 Control del Personal: la fecha sale del PLAN (no de un campo manual).
+    // Si no hay plan, se usa el día de hoy. El turno se filtra luego.
     (async () => {
       try {
         setCpCargando(true);
+        const fechaBase = fechaPlan || new Date().toISOString().slice(0, 10);
         const qs = new URLSearchParams();
-        if (cpDesde) qs.append('desde', cpDesde);
-        if (cpHasta) qs.append('hasta', cpHasta);
+        qs.append('desde', fechaBase);
+        qs.append('hasta', fechaBase);
         const r = await fetch(`${API_BASE_URL}/Personal/extraidos?${qs.toString()}`);
         if (r.ok) {
           const j = await r.json();
@@ -718,7 +719,7 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
       } catch { /* silencioso */ } finally { setCpCargando(false); }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cpDesde, cpHasta]);
+  }, [open, fechaPlan]);
 
   useEffect(() => {
     if (!open) return;
@@ -843,19 +844,30 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
 
   // 👥 Resultado de Control del Personal: columna + operación sobre los
   // registros filtrados por proceso.
+  const cpNormal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+  const turnoNorm = cpNormal(turno);
+  const cpFiltrado = (cpDatos || []).filter(r => {
+    if (!turnoNorm) return true;
+    const tr = cpNormal(r?.turno);
+    if (!tr) return true; // registros sin turno se conservan
+    // DIA / NOCHE (acepta Día, Noche, día/noche, DIURNO/NOCTURNO)
+    if (turnoNorm.startsWith('DIA') || turnoNorm.startsWith('DIURNO')) return tr.includes('DIA') || tr.includes('DIURNO');
+    if (turnoNorm.startsWith('NOCHE') || turnoNorm.startsWith('NOCTURNO')) return tr.includes('NOCHE') || tr.includes('NOCTURNO');
+    return tr === turnoNorm;
+  });
   const cpProcesos = (() => {
     const set = new Set();
-    (cpDatos || []).forEach(r => { const v = String(r?.proceso ?? '').trim(); if (v) set.add(v); });
+    cpFiltrado.forEach(r => { const v = String(r?.proceso ?? '').trim(); if (v) set.add(v); });
     return [...set].sort((a2, b2) => a2.localeCompare(b2, 'es'));
   })();
   const cpColumnas = (() => {
     const set = new Set();
-    (cpDatos || []).slice(0, 500).forEach(r => Object.keys(r || {}).forEach(k => { if (!String(k).startsWith('$')) set.add(k); }));
+    cpFiltrado.slice(0, 500).forEach(r => Object.keys(r || {}).forEach(k => { if (!String(k).startsWith('$')) set.add(k); }));
     return [...set];
   })();
   const cpResultado = (() => {
     if (!cpCol) return null;
-    const filas = (cpDatos || []).filter(r => !cpProceso || String(r?.proceso ?? '') === cpProceso);
+    const filas = cpFiltrado.filter(r => !cpProceso || String(r?.proceso ?? '') === cpProceso);
     const nums = filas.map(r => Number(String(r?.[cpCol] ?? '').replace(',', '.'))).filter(Number.isFinite);
     if (cpOp === 'conteo') return filas.length;
     if (nums.length === 0) return 0;
@@ -1418,11 +1430,10 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
             {!cpCargando && ` (${cpDatos.length} registro(s))`}
           </summary>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 700 }}>📅 Fechas:</span>
-            <input type="date" value={cpDesde} onChange={e => setCpDesde(e.target.value)} style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }} />
-            <span style={{ fontSize: '12px', color: '#0f766e' }}>a</span>
-            <input type="date" value={cpHasta} onChange={e => setCpHasta(e.target.value)} style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }} />
-            <button type="button" onClick={() => { const h = new Date().toISOString().slice(0, 10); setCpDesde(h); setCpHasta(h); }} style={{ background: '#0f766e', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 9px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Hoy</button>
+            <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 700 }}>
+              📅 Fecha del plan: {fechaPlan || new Date().toISOString().slice(0, 10)}
+              {turno ? ` · 🕐 Turno ${turno}` : ''}
+            </span>
           </div>
           {cpCargando ? (
             <p style={{ fontSize: '12.5px', color: '#64748b', margin: '8px 0 2px' }}>Cargando Control del Personal…</p>

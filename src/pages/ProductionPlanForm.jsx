@@ -1,4 +1,4 @@
-﻿import { useDocsPermissions } from '../services/docsPermissions';
+import { useDocsPermissions } from '../services/docsPermissions';
 import { docsFetch as fetch } from '../services/docsPermissions';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import './ProductionPlanForm.css';
@@ -2672,6 +2672,7 @@ export default function ProductionPlanForm() {
         destino={calcTarget?.etiqueta || ''}
         recetaInicial={calcTarget?.receta || null}
         fechaPlan={fecha}
+        turno={turno}
         actividad={calcTarget?.actividad || ''}
         ambitoCamaron={calcTarget?.ambitoCamaron ?? null}
         producto={calcTarget?.producto || ''}
