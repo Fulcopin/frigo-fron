@@ -559,6 +559,13 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   const [soloActividad, setSoloActividad] = useState(false);
   // 👥 Panel APARTE «Control del Personal por formulario» (no se combina con los filtros)
   const [procesosPersonal, setProcesosPersonal] = useState([]); // 👥 varios procesos a la vez
+  // 👥 FUENTE Control del Personal (/Personal/extraidos): calcular con
+  // CUALQUIERA de sus columnas y filtrar por proceso.
+  const [cpDatos, setCpDatos] = useState([]);
+  const [cpCol, setCpCol] = useState('');
+  const [cpOp, setCpOp] = useState('suma');
+  const [cpProceso, setCpProceso] = useState('');
+  const [cpCargando, setCpCargando] = useState(false);
 
   // Filtra las FILAS de la tabla por su columna de proceso, no los formularios.
   // Arranca prendido: traer filas de otros procesos es el error más caro y se
@@ -692,6 +699,23 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
 
   useEffect(() => {
     if (!open) return;
+    // 👥 Control del Personal: registros extraidos (misma ventana de 120 días)
+    (async () => {
+      try {
+        setCpCargando(true);
+        const base = fechaPlan ? new Date(`${fechaPlan}T00:00:00`) : new Date();
+        const desde = Number.isNaN(base.getTime()) ? '' : (() => { const d = new Date(base); d.setDate(d.getDate() - 120); return d.toISOString().slice(0, 10); })();
+        const hasta = fechaPlan || new Date().toISOString().slice(0, 10);
+        const qs = new URLSearchParams();
+        if (desde) qs.append('desde', desde);
+        if (hasta) qs.append('hasta', hasta);
+        const r = await fetch(`${API_BASE_URL}/Personal/extraidos?${qs.toString()}`);
+        if (r.ok) {
+          const j = await r.json();
+          setCpDatos(Array.isArray(j) ? j : (j?.$values || []));
+        }
+      } catch { /* silencioso */ } finally { setCpCargando(false); }
+    })();
     setCargando(true);
     setErrorCarga('');
     // Los mismos registros que usa el motor del plan, borradores incluidos: si
@@ -810,6 +834,30 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
     }
     return [...cols.values()];
   };
+
+  // 👥 Resultado de Control del Personal: columna + operación sobre los
+  // registros filtrados por proceso.
+  const cpProcesos = (() => {
+    const set = new Set();
+    (cpDatos || []).forEach(r => { const v = String(r?.proceso ?? '').trim(); if (v) set.add(v); });
+    return [...set].sort((a2, b2) => a2.localeCompare(b2, 'es'));
+  })();
+  const cpColumnas = (() => {
+    const set = new Set();
+    (cpDatos || []).slice(0, 500).forEach(r => Object.keys(r || {}).forEach(k => { if (!String(k).startsWith('$')) set.add(k); }));
+    return [...set];
+  })();
+  const cpResultado = (() => {
+    if (!cpCol) return null;
+    const filas = (cpDatos || []).filter(r => !cpProceso || String(r?.proceso ?? '') === cpProceso);
+    const nums = filas.map(r => Number(String(r?.[cpCol] ?? '').replace(',', '.'))).filter(Number.isFinite);
+    if (cpOp === 'conteo') return filas.length;
+    if (nums.length === 0) return 0;
+    if (cpOp === 'promedio') return nums.reduce((x, y) => x + y, 0) / nums.length;
+    if (cpOp === 'max') return Math.max(...nums);
+    if (cpOp === 'min') return Math.min(...nums);
+    return nums.reduce((x, y) => x + y, 0);
+  })();
 
   // 👥 Al tocar un proceso en el panel: se toca el primer término con ese
   // proceso (filtro TIPO DE PROCESO contiene X), se apagan los filtros
@@ -1330,6 +1378,44 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
             onClick={() => setTerminos(ts => [...ts, terminoNuevo()])}
           >+ Agregar término (sumar, restar, multiplicar o dividir otro dato)</button>
         )}
+
+        {/* 👥 FUENTE: Control del Personal (cualquier columna) */}
+        <details style={{ marginTop: '12px', background: '#f0fdfa', border: '1.5px solid #99f6e4', borderRadius: '10px', padding: '8px 12px' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 800, color: '#0f766e', fontSize: '13px' }}>
+            👥 Control del Personal — calcular con cualquiera de sus columnas
+            {!cpCargando && ` (${cpDatos.length} registro(s))`}
+          </summary>
+          {cpCargando ? (
+            <p style={{ fontSize: '12.5px', color: '#64748b', margin: '8px 0 2px' }}>Cargando Control del Personal…</p>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginTop: '8px' }}>
+              <select value={cpCol} onChange={e => setCpCol(e.target.value)}
+                style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }}>
+                <option value="">— Columna —</option>
+                {cpColumnas.map(k => <option key={k} value={k}>{k}</option>)}
+              </select>
+              <select value={cpOp} onChange={e => setCpOp(e.target.value)}
+                style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }}>
+                <option value="suma">Σ Suma</option>
+                <option value="promedio">⌀ Promedio</option>
+                <option value="max">▲ Máximo</option>
+                <option value="min">▼ Mínimo</option>
+                <option value="conteo"># Conteo</option>
+              </select>
+              <select value={cpProceso} onChange={e => setCpProceso(e.target.value)}
+                style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }}>
+                <option value="">— Todos los procesos —</option>
+                {cpProcesos.map(pr => <option key={pr} value={pr}>{pr}</option>)}
+              </select>
+              <strong style={{ color: '#0f766e', fontSize: '14px' }}>
+                {cpResultado === null ? '—' : Number(cpResultado).toLocaleString('es-ES', { maximumFractionDigits: 2 })}
+              </strong>
+            </div>
+          )}
+          <p style={{ fontSize: '11.5px', color: '#64748b', margin: '8px 0 2px' }}>
+            Es una consulta de Control del Personal (registros extraídos + manuales). Para guardar esto en la celda del plan falta conectar esta fuente a la consulta; por ahora sirve para ver el total y elegir la columna.
+          </p>
+        </details>
 
         {/* resultado final */}
         <div style={{ marginTop: '14px', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '12px', padding: '14px', textAlign: 'center' }}>
