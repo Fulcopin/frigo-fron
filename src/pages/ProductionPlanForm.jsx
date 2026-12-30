@@ -5,6 +5,7 @@ import './ProductionPlanForm.css';
 import { API_BASE_URL } from '../apiConfig';
 import CalculadoraFormularios, { evaluarReceta, lista,
   indiceActividadesPlantilla, formCorrespondeAFila } from '../components/CalculadoraFormularios';
+import personalService from '../services/personalService';
 import { fechaDeBusqueda } from '../utils/fechaFormulario';
 import { normalizarTurno, turnoDelEncabezado } from '../utils/reglasTurno';
 import { evaluarFormula } from '../utils/formulaEngine';
@@ -60,6 +61,8 @@ export default function ProductionPlanForm() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
   const [turno, setTurno] = useState('DIA');
+  // 👥 Control del Personal de la fecha del plan (para las consultas que usan esa fuente)
+  const [personalDia, setPersonalDia] = useState([]);
 
   const [customFields, setCustomFields] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1084,6 +1087,38 @@ export default function ProductionPlanForm() {
    * de nombre de columna). Lo usan tanto «Aplicar y guardar consulta» (que
    * llena toda la columna al toque) como «▶ Ejecutar consultas del día».
    */
+  // 👥 Carga Control del Personal de la fecha del plan (una vez por fecha).
+  useEffect(() => {
+    let vigente = true;
+    (async () => {
+      try {
+        const d = await personalService.getExtraidos({ desde: fecha, hasta: fecha });
+        if (vigente) setPersonalDia(Array.isArray(d) ? d : (d?.$values || []));
+      } catch { if (vigente) setPersonalDia([]); }
+    })();
+    return () => { vigente = false; };
+  }, [fecha]);
+
+  // 👥 Valor de un término de Control del Personal con los registros del día y
+  // el turno del plan.
+  const valorPersonal = (t) => {
+    const norm = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    const tp = norm(turno);
+    const filas = (personalDia || []).filter(r => {
+      const tr = norm(r?.turno);
+      if (tp.startsWith('DIA')) return !tr || tr.includes('DIA') || tr.includes('DIURNO');
+      if (tp.startsWith('NOCHE')) return !tr || tr.includes('NOCHE') || tr.includes('NOCTURNO');
+      return true;
+    }).filter(r => !t.proceso || String(r?.proceso ?? '') === String(t.proceso));
+    const nums = filas.map(r => Number(String(r?.[t.columna] ?? '').replace(',', '.'))).filter(Number.isFinite);
+    if (t.agregacion === 'cuenta' || t.agregacion === 'conteo') return filas.length;
+    if (nums.length === 0) return 0;
+    if (t.agregacion === 'promedio') return nums.reduce((x, y) => x + y, 0) / nums.length;
+    if (t.agregacion === 'max') return Math.max(...nums);
+    if (t.agregacion === 'min') return Math.min(...nums);
+    return nums.reduce((x, y) => x + y, 0);
+  };
+
   const evaluarRecetaParaFila = (c, p, receta, delDia) => {
     const usar = (k) => (c.cfgConsultas?.[k]) !== false;
     const actividad = usar('actividad') ? actividadDeFila(c, p) : '';
@@ -1118,6 +1153,7 @@ export default function ProductionPlanForm() {
       filtros: [...(t.filtros || []).filter(f => !f.patron), ...filtrosAuto],
       ...(t.formId && !base.some(f => String(f.formID ?? f.id) === String(t.formId))
         ? { formId: '', fila: '' } : {}),
+      ...(t.personal ? { _valorFijo: valorPersonal(t) } : {}),
     }));
     return evaluarReceta({ ...receta, terminos }, base);
   };

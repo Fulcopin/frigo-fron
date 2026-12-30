@@ -409,6 +409,12 @@ const terminoNuevo = () => ({
  * @returns {{valor:number, forms:number, filas:number}}
  */
 export function evaluarTermino(t, forms, cache) {
+  // 👥 Término de Control del Personal: el valor se lo pasa el plan (ya
+  // calculado con /Personal/extraidos del día).
+  if (t && t.personal) {
+    const valor = Number(t._valorFijo ?? 0) || 0;
+    return { valor, forms: 0, filas: 0, sinHora: 0 };
+  }
   let filasUsadas = 0;
   let sinHora = 0;   // filas que en modo ⏱ no tenían las dos horas legibles
   const formsUsados = new Set();
@@ -1497,12 +1503,26 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
           {onApply && (
             <button
               style={{ ...S.btn, background: '#4338ca', color: 'white' }}
-              onClick={() => onApply(
-                Number(total.toFixed(decimales)),
-                // La receta viaja con el valor: quien aplica guarda la consulta
-                // completa y la próxima vez la calculadora abre ya armada.
-                { terminos, decimales }
-              )}
+              onClick={() => {
+                // 👥 Si hay una columna del Control del Personal elegida, se
+                // guarda ESA consulta (el plan la vuelve a calcular cada día
+                // con /Personal/extraidos de esa fecha y turno).
+                if (cpCol && cpResultado !== null) {
+                  const termPersonal = {
+                    id: `cp-${Date.now()}`, op: '+', personal: true,
+                    columna: cpCol, agregacion: cpOp, proceso: cpProceso,
+                    filtros: [], desde: '', hasta: '', templateId: '', formId: '',
+                  };
+                  onApply(Number(cpResultado.toFixed(decimales)), { terminos: [termPersonal], decimales });
+                  return;
+                }
+                onApply(
+                  Number(total.toFixed(decimales)),
+                  // La receta viaja con el valor: quien aplica guarda la consulta
+                  // completa y la próxima vez la calculadora abre ya armada.
+                  { terminos, decimales }
+                );
+              }}
             >✓ Aplicar y guardar consulta</button>
           )}
         </div>
