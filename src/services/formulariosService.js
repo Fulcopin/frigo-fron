@@ -35,8 +35,18 @@ export const esBorrador = (f) => f?._borrador === true || f?.esBorrador === true
  * @param {number}  [opts.dias=30]  ventana de borradores a traer
  * @returns {Promise<{formularios: Array, guardados: number, borradores: number}>}
  */
-export async function cargarFormularios({ incluirBorradores = false, dias = 30 } = {}) {
-  const pedidos = [fetch(`${API_BASE_URL}/FilledForms`)];
+export async function cargarFormularios({ incluirBorradores = false, dias = 30, desde = null, hasta = null } = {}) {
+  // ⚡ Endpoint liviano (solo lo que la calculadora usa, filtrado por fecha).
+  // Si el backend todavía no lo tiene (404), se cae al /FilledForms de siempre.
+  const params = new URLSearchParams();
+  if (desde) params.append('desde', desde);
+  if (hasta) params.append('hasta', hasta);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  const pedidoForms = fetch(`${API_BASE_URL}/FilledForms/calc${qs}`).then(r => {
+    if (r.ok) return r.json();
+    return fetch(`${API_BASE_URL}/FilledForms`).then(r2 => r2.json());
+  });
+  const pedidos = [pedidoForms];
 
   if (incluirBorradores) {
     // Si el backend todavía no tiene el endpoint, se sigue con los guardados:
@@ -48,10 +58,8 @@ export async function cargarFormularios({ incluirBorradores = false, dias = 30 }
     );
   }
 
-  const [resForms, crudoDrafts] = await Promise.all(pedidos);
-  if (!resForms.ok) throw new Error(`HTTP ${resForms.status}`);
-
-  const guardados = lista(await resForms.json());
+  const [crudoForms, crudoDrafts] = await Promise.all(pedidos);
+  const guardados = lista(crudoForms);
   const borradores = lista(crudoDrafts).map(d => ({ ...d, _borrador: true }));
 
   return {

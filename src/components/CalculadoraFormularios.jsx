@@ -697,7 +697,18 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
     // Los mismos registros que usa el motor del plan, borradores incluidos: si
     // la vista previa contara otra cosa que el cálculo, no serviría de nada.
     Promise.all([
-      cargarFormularios({ incluirBorradores: true }).catch(() => ({ formularios: [] })),
+      cargarFormularios({
+        incluirBorradores: true,
+        // ⚡ Ventana de 120 días alrededor del plan: /FilledForms completo pesa
+        // 41 MB (5.800 registros) y dejaba la calculadora en "Cargando…".
+        desde: (() => {
+          const base = fechaPlan ? new Date(`${fechaPlan}T00:00:00`) : new Date();
+          if (Number.isNaN(base.getTime())) return null;
+          base.setDate(base.getDate() - 120);
+          return base.toISOString().slice(0, 10);
+        })(),
+        hasta: fechaPlan || new Date().toISOString().slice(0, 10),
+      }).catch(() => ({ formularios: [] })),
       fetch(`${API_BASE_URL}/Templates`).then(r => (r.ok ? r.json() : [])),
     ])
       .then(([datos, ts]) => {
