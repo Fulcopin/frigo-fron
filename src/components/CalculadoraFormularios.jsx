@@ -863,17 +863,43 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   // proceso (filtro TIPO DE PROCESO contiene X), se apagan los filtros
   // automáticos de la fila del plan que dejaban todo en cero y se avisa.
   const elegirProcesoPersonal = (nombre) => {
-    setProcesosPersonal(prev => (prev.includes(nombre) ? prev.filter(x => x !== nombre) : [...prev, nombre]));
+    const ya = procesosPersonal.includes(nombre);
+    setProcesosPersonal(prev => (ya ? prev.filter(x => x !== nombre) : [...prev, nombre]));
     setSoloActividad(false);
     setSoloFecha(false);
+    const esDeProceso = (f) => !f.patron && /TIPO\s*DE\s*PROCESO|^PROCESO$/i.test(String(f.col || ''));
+    const limpio = (t) => ({ ...t, filtros: (t.filtros || []).filter(f => !f.patron) });
+    const tieneEste = (t) => (t.filtros || []).some(f => esDeProceso(f) && String(f.texto || '').trim() === nombre);
+
     setTerminos(ts => {
-      const arr = ts.length ? ts : [terminoNuevo()];
-      const [primero, ...resto] = arr;
-      const filtros = [
-        ...(primero.filtros || []).filter(f => !f.patron),
-        { col: 'TIPO DE PROCESO', texto: nombre },
-      ];
-      return [{ ...primero, filtros }, ...resto];
+      if (ts.length === 0) {
+        return ya ? ts : [{ ...terminoNuevo(), filtros: [{ col: 'TIPO DE PROCESO', texto: nombre }] }];
+      }
+      if (ya) {
+        // sacar ese proceso: se quita su filtro; si el término queda vacío, se saca
+        const res = [];
+        for (const t of ts) {
+          if (!tieneEste(t)) { res.push(t); continue; }
+          const filtros = (t.filtros || []).filter(f => !(esDeProceso(f) && String(f.texto || '').trim() === nombre));
+          if (filtros.length > 0 || t.columna) res.push({ ...t, filtros });
+        }
+        return res.length ? res : [terminoNuevo()];
+      }
+      const primero = ts[0];
+      const sinProceso = !(primero.filtros || []).some(f => esDeProceso(f) && !f.patron);
+      if (sinProceso) {
+        // el primer término todavía no tiene proceso: se le pone este
+        return [{ ...limpio(primero), filtros: [...limpio(primero).filtros, { col: 'TIPO DE PROCESO', texto: nombre }] }, ...ts.slice(1)];
+      }
+      // ya hay un proceso en el primer término: se agrega OTRO término con la
+      // misma columna/plantilla y el nuevo proceso, unido con + sumar
+      const base = limpio(primero);
+      return [...ts, {
+        ...base,
+        id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        op: '+',
+        filtros: [...(base.filtros || []).filter(f => !(esDeProceso(f) && String(f.texto || '').trim() === nombre)), { col: 'TIPO DE PROCESO', texto: nombre }],
+      }];
     });
   };
 
