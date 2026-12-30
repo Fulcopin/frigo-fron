@@ -63,6 +63,10 @@ export default function PersonalDashboard() {
 
   // Filtro "estilo Excel" por columna: { [columnaId]: texto del input }.
   const [filtrosColumna, setFiltrosColumna] = useState({});
+  // 🧮 Panel de operaciones (como en la calculadora): elegir una columna y
+  // operar sobre los registros ya filtrados.
+  const [opCol, setOpCol] = useState('');
+  const [opTipo, setOpTipo] = useState('suma');
 
   useEffect(() => { guardarConfig(columnas); }, [columnas]);
 
@@ -130,6 +134,20 @@ export default function PersonalDashboard() {
       )
     );
   }, [registros, filtrosColumna]);
+  // 🧮 Resultado de la operación sobre los registros filtrados.
+  const resultadoOperacion = useMemo(() => {
+    if (!opCol) return null;
+    const nums = registrosFiltrados
+      .map(r => Number(String(r?.[opCol] ?? '').replace(',', '.')))
+      .filter(n => Number.isFinite(n));
+    if (opTipo === 'conteo') return registrosFiltrados.length;
+    if (nums.length === 0) return 0;
+    if (opTipo === 'promedio') return nums.reduce((a, b) => a + b, 0) / nums.length;
+    if (opTipo === 'max') return Math.max(...nums);
+    if (opTipo === 'min') return Math.min(...nums);
+    return nums.reduce((a, b) => a + b, 0);
+  }, [opCol, opTipo, registrosFiltrados]);
+
 
   const alternarColumna = (id) => {
     setColumnas(prev => {
@@ -366,6 +384,34 @@ export default function PersonalDashboard() {
           ⚙️ Configurar tiempo estimado por formulario
         </button>
       </div>
+
+      {/* 🧮 Operaciones con las columnas (sobre los registros filtrados) */}
+      {vista === 'registros' && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', margin: '8px 0 12px', padding: '8px 12px', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: '10px' }}>
+          <strong style={{ fontSize: '13px', color: '#3730a3' }}>🧮 Operación:</strong>
+          <select value={opCol} onChange={e => setOpCol(e.target.value)}
+            style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #a5b4fc', fontSize: '12.5px' }}>
+            <option value="">— Columna —</option>
+            {columnasVisibles.map(id => (
+              <option key={id} value={id}>{definicionColumna(id)?.label || id}</option>
+            ))}
+          </select>
+          <select value={opTipo} onChange={e => setOpTipo(e.target.value)}
+            style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #a5b4fc', fontSize: '12.5px' }}>
+            <option value="suma">Σ Suma</option>
+            <option value="promedio">⌀ Promedio</option>
+            <option value="max">▲ Máximo</option>
+            <option value="min">▼ Mínimo</option>
+            <option value="conteo"># Conteo</option>
+          </select>
+          <span style={{ fontWeight: 800, color: '#4338ca', fontSize: '14px' }}>
+            {resultadoOperacion === null ? '—' : Number(resultadoOperacion).toLocaleString('es-ES', { maximumFractionDigits: 2 })}
+          </span>
+          <span style={{ fontSize: '12px', color: '#64748b' }}>
+            sobre {registrosFiltrados.length} registro(s) filtrado(s)
+          </span>
+        </div>
+      )}
 
       {(vista === 'registros' || vista === 'agrupacion') && (
         <div className="pd-toolbar">
