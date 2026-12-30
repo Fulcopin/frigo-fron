@@ -566,6 +566,9 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
   const [cpOp, setCpOp] = useState('suma');
   const [cpProceso, setCpProceso] = useState('');
   const [cpCargando, setCpCargando] = useState(false);
+  // 📅 Fecha del panel Control del Personal: por defecto HOY (solo del día)
+  const [cpDesde, setCpDesde] = useState(new Date().toISOString().slice(0, 10));
+  const [cpHasta, setCpHasta] = useState(new Date().toISOString().slice(0, 10));
 
   // Filtra las FILAS de la tabla por su columna de proceso, no los formularios.
   // Arranca prendido: traer filas de otros procesos es el error más caro y se
@@ -699,16 +702,14 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
 
   useEffect(() => {
     if (!open) return;
-    // 👥 Control del Personal: registros extraidos (misma ventana de 120 días)
+    // 👥 Control del Personal: por defecto SOLO EL DÍA DE HOY (o las fechas
+    // que el usuario elija en el panel).
     (async () => {
       try {
         setCpCargando(true);
-        const base = fechaPlan ? new Date(`${fechaPlan}T00:00:00`) : new Date();
-        const desde = Number.isNaN(base.getTime()) ? '' : (() => { const d = new Date(base); d.setDate(d.getDate() - 120); return d.toISOString().slice(0, 10); })();
-        const hasta = fechaPlan || new Date().toISOString().slice(0, 10);
         const qs = new URLSearchParams();
-        if (desde) qs.append('desde', desde);
-        if (hasta) qs.append('hasta', hasta);
+        if (cpDesde) qs.append('desde', cpDesde);
+        if (cpHasta) qs.append('hasta', cpHasta);
         const r = await fetch(`${API_BASE_URL}/Personal/extraidos?${qs.toString()}`);
         if (r.ok) {
           const j = await r.json();
@@ -716,6 +717,11 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
         }
       } catch { /* silencioso */ } finally { setCpCargando(false); }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, cpDesde, cpHasta]);
+
+  useEffect(() => {
+    if (!open) return;
     setCargando(true);
     setErrorCarga('');
     // Los mismos registros que usa el motor del plan, borradores incluidos: si
@@ -1411,6 +1417,13 @@ export default function CalculadoraFormularios({ open, onClose, onApply, destino
             👥 Control del Personal — calcular con cualquiera de sus columnas
             {!cpCargando && ` (${cpDatos.length} registro(s))`}
           </summary>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 700 }}>📅 Fechas:</span>
+            <input type="date" value={cpDesde} onChange={e => setCpDesde(e.target.value)} style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }} />
+            <span style={{ fontSize: '12px', color: '#0f766e' }}>a</span>
+            <input type="date" value={cpHasta} onChange={e => setCpHasta(e.target.value)} style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #5eead4', fontSize: '12.5px' }} />
+            <button type="button" onClick={() => { const h = new Date().toISOString().slice(0, 10); setCpDesde(h); setCpHasta(h); }} style={{ background: '#0f766e', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 9px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Hoy</button>
+          </div>
           {cpCargando ? (
             <p style={{ fontSize: '12.5px', color: '#64748b', margin: '8px 0 2px' }}>Cargando Control del Personal…</p>
           ) : (
