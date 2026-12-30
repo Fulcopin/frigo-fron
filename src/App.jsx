@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react"
+import { useState, useEffect } from "react"
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate, Navigate } from "react-router-dom"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
 import Login from "./pages/Login"
@@ -40,6 +40,7 @@ import ResumenLotes from "./pages/ResumenLotes"
 import ProductionPlanForm from "./pages/ProductionPlanForm"
 import RegistroPersonal from "./pages/RegistroPersonal"
 import PersonalDashboard from "./pages/PersonalDashboard"
+import OperacionesPersonal from "./pages/OperacionesPersonal"
 import RecorridoProductivo from "./pages/RecorridoProductivo"
 import FrigoVoice from "./components/FrigoVoice"
 import DiagnosticoPlantillas from "./pages/DiagnosticoPlantillas"
@@ -126,6 +127,7 @@ function Navigation() {
     { divider: true, label: "Personal", show: true },
     { to: "/registro-personal", icon: "👥", label: "Registro de Personal", show: puede('personal.ver') },
     { to: "/personal-indicadores", icon: "📈", label: "Indicadores de Personal", show: puede('personal.indicadores') },
+    { to: "/operaciones-personal", icon: "🧮", label: "Operaciones de Personal", show: puede('personal.ver') },
   ]
 
   return (
@@ -266,6 +268,7 @@ function getPageName(pathname) {
     '/production-plan': 'Comparativo Plan Producción',
     '/registro-personal': 'Registro de Personal',
     '/personal-indicadores': 'Indicadores de Personal',
+    '/operaciones-personal': 'Operaciones de Personal',
   }
   
   // Para rutas dinámicas como /edit-template/:id
@@ -485,6 +488,15 @@ function App() {
               <Route path="/personal-indicadores" element={
                 <ProtectedRoute permiso="personal.indicadores">
                   <PersonalDashboard />
+                </ProtectedRoute>
+              } />
+
+              {/* 🧮 Operaciones de Personal - columnas, operaciones y procesos */}
+              <Route path="/operaciones-personal" element={
+                <ProtectedRoute permiso="personal.ver">
+                  <ErrorBoundary>
+                    <OperacionesPersonal />
+                  </ErrorBoundary>
                 </ProtectedRoute>
               } />
               
